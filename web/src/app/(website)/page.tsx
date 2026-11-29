@@ -3,6 +3,7 @@ import { ChatSearchBar } from "@/components/website/chat/ChatEntryPoints";
 import { HOME } from "@/components/website/content";
 import { HeroScreening } from "@/components/website/home/HeroScreening";
 import { FeaturesSection, RoleStrip, StepsSection } from "@/components/website/home/HomeSections";
+import { WhereNext } from "@/components/website/home/WhereNext";
 import { RotatingWord } from "@/components/website/home/RotatingWord";
 import { ACCOUNT_LINKS, NAV_LINKS } from "@/components/website/links";
 import { ClosingBand } from "@/components/website/SceneTiles";
@@ -51,6 +52,7 @@ export default function WebsiteHome() {
           </div>
           <HeroScreening />
         </div>
+        <WhereNext />
         <RoleStrip />
       </div>
       <StepsSection />

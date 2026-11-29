@@ -1,5 +1,18 @@
 /** The approved website wording. The home, features and how-it-works pages are headings and buttons only (owner decision); the other pages keep their approved text word for word. */
 
+/** Shown on the home page to a visitor who is already signed in. */
+export const WHERE_NEXT = {
+  welcome: "Welcome back",
+  heading: { plain: "Where to ", marked: "next?" },
+  open: "Open",
+  options: [
+    { title: "Start a new project", href: "/company/projects/new" },
+    { title: "Open an existing project", href: "/company/projects" },
+    { title: "Go to your dashboard", href: "/company" },
+    { title: "Review candidates", href: "/company/candidates" },
+  ],
+} as const;
+
 export const HOME = {
   eyebrow: "CV screening",
   heading: "Shortlist the right people",
