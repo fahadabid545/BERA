@@ -57,9 +57,11 @@ const detail = (over: object = {}) => ({
 function serve(body: unknown, ok = true, status = 200) {
   fetchMock.mockResolvedValue({ ok, status, json: async () => body });
 }
-const open = async () => {
+const open = async (tab?: string) => {
   render(<CandidateDetail projectId="p1" candidateId="k1" />);
-  return screen.findByRole("heading", { name: "jane.pdf" });
+  const heading = await screen.findByRole("heading", { name: "jane.pdf" });
+  if (tab) await userEvent.click(screen.getByRole("tab", { name: tab }));
+  return heading;
 };
 
 beforeEach(() => {
@@ -73,6 +75,22 @@ afterEach(() => {
 });
 
 describe("candidate detail", () => {
+  it("has the five tabs and opens on the summary", async () => {
+    serve(detail());
+    await open();
+    const names = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    expect(names).toEqual(["Summary", "Requirements", "CV", "Notes", "Timeline"]);
+    expect(screen.getByRole("tab", { name: "Summary" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("region", { name: "ATS score" })).toBeTruthy();
+  });
+
+  it("keeps the name, score and stage controls beside the tabs", async () => {
+    serve(detail());
+    await open("Notes");
+    expect(screen.getByRole("region", { name: "Score" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete candidate" })).toBeTruthy();
+  });
+
   it("asks for the candidate of the project", async () => {
     serve(detail());
     await open();
@@ -114,7 +132,7 @@ describe("candidate detail", () => {
 
   it("shows each requirement with its result and evidence quote", async () => {
     serve(detail());
-    await open();
+    await open("Requirements");
     const table = screen.getByRole("region", { name: "Requirements" });
     const rows = within(table).getAllByRole("row");
     expect(rows[1].textContent).toContain("five years of Python");
@@ -124,7 +142,7 @@ describe("candidate detail", () => {
 
   it("marks a requirement not judged yet", async () => {
     serve(detail());
-    await open();
+    await open("Requirements");
     const rows = within(screen.getByRole("region", { name: "Requirements" })).getAllByRole("row");
     expect(rows[2].textContent).toContain("Not judged");
   });
@@ -132,7 +150,7 @@ describe("candidate detail", () => {
   it("marks a result judged against older wording", async () => {
     const base = detail();
     serve(detail({ requirements: [{ ...base.requirements[0], outdated: true }] }));
-    await open();
+    await open("Requirements");
     const rows = within(screen.getByRole("region", { name: "Requirements" })).getAllByRole("row");
     expect(rows[1].textContent).toContain("Met");
     expect(within(rows[1]).getByText("Outdated")).toBeTruthy();
@@ -190,13 +208,13 @@ describe("candidate detail", () => {
         ],
       }),
     );
-    await open();
+    await open("Notes");
     expect(screen.getByText("Call on Monday")).toBeTruthy();
   });
 
   it("shows the model and prompt version used", async () => {
     serve(detail());
-    await open();
+    await open("Timeline");
     const card = screen.getByRole("region", { name: "Models" });
     expect(card.textContent).toContain("Reading: gpt-read, prompt version 2");
     expect(card.textContent).toContain("Scoring: gpt-score, prompt version 7");
@@ -204,7 +222,7 @@ describe("candidate detail", () => {
 
   it("previews a PDF and offers the download", async () => {
     serve(detail());
-    await open();
+    await open("CV");
     expect(screen.getByTitle("CV preview").getAttribute("src")).toBe(`${URL}cv/`);
     expect(screen.getByRole("link", { name: "Download CV" }).getAttribute("href")).toBe(
       `${URL}cv/?download=1`,
@@ -213,7 +231,7 @@ describe("candidate detail", () => {
 
   it("offers only the download for a file that cannot be previewed", async () => {
     serve(detail({ cv: { file_type: "docx", can_preview: false } }));
-    await open();
+    await open("CV");
     expect(screen.queryByTitle("CV preview")).toBeNull();
     expect(screen.getByRole("link", { name: "Download CV" })).toBeTruthy();
   });
@@ -266,14 +284,14 @@ describe("stage, history and notes", () => {
         ],
       }),
     );
-    await open();
+    await open("Timeline");
     const card = screen.getByRole("region", { name: "Stage history" });
     expect(card.textContent).toContain("New to Shortlisted by Omar, 2026-11-14");
   });
 
   it("says when nothing has changed yet", async () => {
     serve(detail());
-    await open();
+    await open("Timeline");
     expect(screen.getByRole("region", { name: "Stage history" }).textContent).toContain(
       "No changes.",
     );
@@ -298,7 +316,7 @@ describe("stage, history and notes", () => {
 
   it("adds a note", async () => {
     serve(detail());
-    await open();
+    await open("Notes");
     const user = userEvent.setup();
     const add = screen.getByRole("button", { name: "Add note" }) as HTMLButtonElement;
     expect(add.disabled).toBe(true);
@@ -311,7 +329,7 @@ describe("stage, history and notes", () => {
 
   it("shows who wrote a note and when", async () => {
     serve(detail({ notes: [note({ mine: false })] }));
-    await open();
+    await open("Notes");
     expect(screen.getByText("Omar, 2026-11-14")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit note" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete note" })).toBeNull();
@@ -319,7 +337,7 @@ describe("stage, history and notes", () => {
 
   it("the author can change a note", async () => {
     serve(detail({ notes: [note()] }));
-    await open();
+    await open("Notes");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Edit note" }));
     const box = screen.getByLabelText("Edit note");
@@ -334,7 +352,7 @@ describe("stage, history and notes", () => {
 
   it("the author can delete a note after a confirmation", async () => {
     serve(detail({ notes: [note()] }));
-    await open();
+    await open("Notes");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Delete note" }));
     expect(sent()).toHaveLength(0);
@@ -346,7 +364,7 @@ describe("stage, history and notes", () => {
 
   it("shows the field message when a note is refused", async () => {
     serve(detail());
-    await open();
+    await open("Notes");
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("New note"), "x");
     fetchMock.mockImplementation(async (_path: string, init?: { method?: string }) =>

@@ -2838,3 +2838,25 @@ button.chart-mark.ui-card {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+/* Candidate detail: who and what on the left, the tabbed work on the right. */
+.candidate-detail {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+.candidate-detail__side,
+.candidate-detail__main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .candidate-detail {
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  }
+  .candidate-detail__side {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
