@@ -15,6 +15,7 @@ from django.http import Http404
 from core.errors import form_error
 from core.personal_data import mask_name
 from platform_settings.service import get_setting
+from projects.access import visible
 from projects.models import Project, Requirement
 
 from .filters import apply_filters, checked_filters
@@ -41,7 +42,7 @@ def _missing_count(kind):
 
 def _rows(company_id):
     return annotated(
-        CvFile.objects.filter(company_id=company_id, candidate__isnull=False)
+        visible(CvFile.objects.filter(company_id=company_id, candidate__isnull=False))
     ).annotate(
         missing_must=Subquery(_missing_count(Requirement.Kind.MUST)),
         missing_nice=Subquery(_missing_count(Requirement.Kind.NICE)),
@@ -51,7 +52,7 @@ def _rows(company_id):
 
 def _project(company_id, raw):
     try:
-        return Project.objects.get(company_id=company_id, pk=UUID(str(raw)))
+        return visible(Project.objects.filter(company_id=company_id), "id").get(pk=UUID(str(raw)))
     except (ValueError, Project.DoesNotExist):
         raise Http404 from None
 
@@ -124,8 +125,8 @@ def candidates_page(company_id, params):
         "flags": {ALL: sum(counts.values()), **{name: counts.get(name, 0) for name in FLAGS}},
         "projects": [
             {"id": str(project.pk), "title": project.title}
-            for project in Project.objects.filter(
-                company_id=company_id, status=Project.Status.ACTIVE
+            for project in visible(
+                Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE), "id"
             ).order_by("title")
         ],
         "rows": [_row(item) for item in window],

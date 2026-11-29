@@ -33,6 +33,13 @@ def bind_actor(user_id=None, company_id=None):
             context["company_id"] = company_id
 
 
+def bind_viewer(user_id, role):
+    """Who is looking, for the company's per-project access (`projects/access.py`)."""
+    context = _context.get()
+    if context is not None:
+        context["viewer"] = {"user_id": user_id, "role": role}
+
+
 def current():
     return _context.get() or {}
 

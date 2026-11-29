@@ -7,6 +7,7 @@ import { ProjectSettings } from "./ProjectSettings";
 const push = vi.fn();
 vi.mock("@/components/company/CandidatePreferences", () => ({ CandidatePreferences: () => null }));
 vi.mock("@/components/company/ProjectLabels", () => ({ ProjectLabels: () => null }));
+vi.mock("@/components/company/ProjectAccess", () => ({ ProjectAccess: () => null }));
 vi.mock("@/components/company/ProjectNotices", () => ({ ProjectNotices: () => null }));
 vi.mock("@/components/company/ProjectSchedule", () => ({ ProjectSchedule: () => null }));
 vi.mock("@/components/company/ProjectHistory", () => ({ ProjectHistory: () => null }));

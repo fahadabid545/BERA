@@ -21,6 +21,7 @@ from django.utils import timezone
 from core.errors import form_error
 from core.personal_data import mask_name
 from platform_settings.service import get_setting
+from projects.access import visible
 from projects.models import Project
 
 from . import dashboard_projects
@@ -68,12 +69,14 @@ def in_days(queryset, column, first, end):
 
 
 def _uploads(company_id, project=None):
-    found = CvFile.objects.filter(company_id=company_id).exclude(status=CvFile.Status.CANCELLED)
+    found = visible(CvFile.objects.filter(company_id=company_id)).exclude(
+        status=CvFile.Status.CANCELLED
+    )
     return found.filter(project=project) if project else found
 
 
 def _scores(company_id):
-    return CandidateScore.objects.filter(company_id=company_id)
+    return visible(CandidateScore.objects.filter(company_id=company_id), "candidate__project_id")
 
 
 def card(current, previous, series, *, decimals=False):
@@ -105,7 +108,9 @@ def _project_status_counts(company_id):
 def _projects_by_status(company_id):
     """The active projects grouped as: nothing uploaded yet, still being worked on, or ready."""
     cvs = CvFile.objects.filter(project=OuterRef("pk")).exclude(status=CvFile.Status.CANCELLED)
-    projects = Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE).annotate(
+    projects = visible(
+        Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE), "id"
+    ).annotate(
         has_cvs=Exists(cvs),
         is_busy=Exists(cvs.filter(status__in=CvFile.ACTIVE_STATUSES)),
     )
@@ -182,8 +187,8 @@ def _counts(company_id, start, end):
     """The numbers of the overview: every project, the CVs scored in the period and the
     candidates flagged in the period, one number for each flag."""
     counts = {
-        "projects": Project.objects.filter(
-            company_id=company_id, status=Project.Status.ACTIVE
+        "projects": visible(
+            Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE), "id"
         ).count(),
         "scored": in_days(_scores(company_id), "created_at", start, end).count(),
     }
@@ -217,7 +222,7 @@ def dashboard(company_id, raw_days):
 
 
 def _candidates(company_id, project=None):
-    found = Candidate.objects.filter(company_id=company_id).select_related(
+    found = visible(Candidate.objects.filter(company_id=company_id)).select_related(
         "project", "contact", "cv_file", "score"
     )
     return found.filter(project=project) if project else found
@@ -304,7 +309,7 @@ def _project_of(company_id, raw):
     if not raw:
         return None
     try:
-        return Project.objects.get(company_id=company_id, pk=UUID(str(raw)))
+        return visible(Project.objects.filter(company_id=company_id), "id").get(pk=UUID(str(raw)))
     except (ValueError, Project.DoesNotExist):
         raise Http404 from None
 
@@ -347,9 +352,9 @@ def detail(company_id, kind, key, raw_days, raw_project=None):
         return {"total": len(projects), "items": _projects_items(projects[:limit])}
     elif kind == "screening":
         projects = list(
-            Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE).order_by(
-                "-updated_at"
-            )
+            visible(
+                Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE), "id"
+            ).order_by("-updated_at")
         )
         return {"total": len(projects), "items": _projects_items(projects[:limit])}
     if rows is None:
@@ -362,7 +367,7 @@ def detail(company_id, kind, key, raw_days, raw_project=None):
 
 def _project_rows(company_id):
     projects = (
-        Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE)
+        visible(Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE), "id")
         .annotate(
             cv_count=Count(
                 "cv_files", filter=~Q(cv_files__status=CvFile.Status.CANCELLED), distinct=True

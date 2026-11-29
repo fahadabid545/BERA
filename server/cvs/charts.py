@@ -22,6 +22,7 @@ from django.utils import timezone
 from core.errors import form_error
 from core.personal_data import mask_name
 from platform_settings.service import get_setting
+from projects.access import visible
 from projects.models import Requirement
 
 from .models import Candidate, CandidateScore, CvFile, RequirementResult, StageChange
@@ -51,10 +52,10 @@ def _candidate_scope(company_id, project):
 
 
 def funnel(company_id, project=None):
-    cvs = CvFile.objects.filter(**_scope(company_id, project)).exclude(
+    cvs = visible(CvFile.objects.filter(**_scope(company_id, project))).exclude(
         status=CvFile.Status.CANCELLED
     )
-    candidates = Candidate.objects.filter(**_scope(company_id, project))
+    candidates = visible(Candidate.objects.filter(**_scope(company_id, project)))
     scored = candidates.filter(score__isnull=False)
     steps = [
         ("uploaded", cvs.count()),
@@ -69,7 +70,10 @@ def funnel(company_id, project=None):
 
 def distribution(company_id, project=None):
     found = dict(
-        CandidateScore.objects.filter(**_candidate_scope(company_id, project))
+        visible(
+            CandidateScore.objects.filter(**_candidate_scope(company_id, project)),
+            "candidate__project_id",
+        )
         .values_list("grade")
         .annotate(total=Count("pk"))
     )
@@ -157,10 +161,13 @@ def trend(company_id, project, days):
     today = timezone.now().date()
     start = today - timedelta(days=days - 1)
     before = start - timedelta(days=days)
-    uploads = CvFile.objects.filter(**_scope(company_id, project)).exclude(
+    uploads = visible(CvFile.objects.filter(**_scope(company_id, project))).exclude(
         status=CvFile.Status.CANCELLED
     )
-    scores = CandidateScore.objects.filter(**_candidate_scope(company_id, project))
+    scores = visible(
+        CandidateScore.objects.filter(**_candidate_scope(company_id, project)),
+        "candidate__project_id",
+    )
     metrics = {}
     for name, queryset, column in (
         ("uploaded", uploads, "created_at"),

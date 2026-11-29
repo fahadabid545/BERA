@@ -33,6 +33,7 @@ EXPECTED_REGISTRATIONS = {
     "ProjectFactorSettings",
     "DescriptionFile",
     "ProjectNotice",
+    "ProjectMember",
 }
 # Work stoppers registered with register_work_stopper.
 EXPECTED_STOPPERS = {"CvProcessing"}

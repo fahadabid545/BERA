@@ -6,6 +6,7 @@ from django.db.models.functions import Lower
 from plans.limits import CVS_PER_PROJECT, limit_for
 from platform_settings.service import get_setting
 
+from .access import visible
 from .models import Project
 
 SORTS = {
@@ -30,14 +31,16 @@ def with_figures(projects):
 
 def company_labels(company_id):
     """Every label in use in the company, for choosing and filtering."""
-    lists = Project.objects.filter(company_id=company_id).values_list("labels", flat=True)
+    lists = visible(Project.objects.filter(company_id=company_id), "id").values_list(
+        "labels", flat=True
+    )
     return sorted({label for labels in lists for label in labels}, key=str.casefold)
 
 
 def list_projects(
     company_id, *, search="", status=DEFAULT_STATUS, sort=DEFAULT_SORT, label="", page=1
 ):
-    projects = Project.objects.filter(company_id=company_id)
+    projects = visible(Project.objects.filter(company_id=company_id), "id")
     if status != "all":
         projects = projects.filter(status=status)
     if search:

@@ -8,6 +8,7 @@ from django.db.models import Avg, Count, Max, Q
 
 from plans.limits import CVS_PER_PROJECT, limit_for
 from platform_settings.service import get_setting
+from projects.access import visible
 from projects.models import Project, Requirement
 
 from .models import Candidate, CvFile, RequirementResult
@@ -17,9 +18,9 @@ PERCENT = 100
 
 def _projects(company_id):
     return list(
-        Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE).order_by(
-            "-updated_at"
-        )
+        visible(
+            Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE), "id"
+        ).order_by("-updated_at")
     )
 
 
@@ -34,14 +35,14 @@ def project_rows(company_id):
     capacity = limit_for(company_id, CVS_PER_PROJECT)
     files = {
         row["project"]: row
-        for row in CvFile.objects.filter(company_id=company_id)
+        for row in visible(CvFile.objects.filter(company_id=company_id))
         .values("project")
         .annotate(cvs=Count("pk"), failed=Count("pk", filter=Q(status=CvFile.Status.FAILED)))
     }
     stage = Candidate.Stage
     people = {
         row["project"]: row
-        for row in Candidate.objects.filter(company_id=company_id)
+        for row in visible(Candidate.objects.filter(company_id=company_id))
         .values("project")
         .annotate(
             scored=Count("pk", filter=Q(score__isnull=False)),
@@ -95,10 +96,12 @@ def _ref(row):
 def uploads_per_day(company_id, start, days):
     """How many CVs were added on each of the `days` days from `start`."""
     found = dict(
-        CvFile.objects.filter(
-            company_id=company_id,
-            created_at__date__gte=start,
-            created_at__date__lt=start + timedelta(days=days),
+        visible(
+            CvFile.objects.filter(
+                company_id=company_id,
+                created_at__date__gte=start,
+                created_at__date__lt=start + timedelta(days=days),
+            )
         )
         .exclude(status=CvFile.Status.CANCELLED)
         .values_list("created_at__date")
@@ -113,7 +116,7 @@ def uploads_per_day(company_id, start, days):
 def flag_split(company_id):
     """How many candidates are at each flag."""
     found = dict(
-        Candidate.objects.filter(company_id=company_id)
+        visible(Candidate.objects.filter(company_id=company_id))
         .values_list("stage")
         .annotate(total=Count("pk"))
     )
@@ -123,8 +126,11 @@ def flag_split(company_id):
 def missed_requirements(company_id):
     """The requirements judged missing for the most candidates (a must-have first on a tie)."""
     rows = (
-        RequirementResult.objects.filter(
-            company_id=company_id, requirement__project__status=Project.Status.ACTIVE
+        visible(
+            RequirementResult.objects.filter(
+                company_id=company_id, requirement__project__status=Project.Status.ACTIVE
+            ),
+            "requirement__project_id",
         )
         .values("requirement")
         .annotate(

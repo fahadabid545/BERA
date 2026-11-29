@@ -45,6 +45,8 @@ class Project(CompanyOwnedModel):
     # (None: the company's retention period; it is never longer than that).
     closes_on = models.DateField(null=True, blank=True)
     keep_cvs_days = models.PositiveIntegerField(null=True, blank=True)
+    # When set, only the owners and the members named in `ProjectMember` can open the project.
+    restricted = models.BooleanField(default=False)
     # Free tags the team uses to sort its projects; the company-wide list is read from these.
     labels = models.JSONField(default=list, blank=True)
     created_by = models.ForeignKey(
@@ -188,3 +190,13 @@ class ProjectNotice(CompanyOwnedModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["project", "user"], name="one_notice_each")]
+
+
+class ProjectMember(CompanyOwnedModel):
+    """A member allowed to open a restricted project (owners always can)."""
+
+    project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="allowed")
+    user = models.ForeignKey("companies.CompanyUser", on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "user"], name="one_access_each")]

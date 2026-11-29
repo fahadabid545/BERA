@@ -9,6 +9,7 @@ import { CandidatePreferences } from "@/components/company/CandidatePreferences"
 import { ProjectHistory } from "@/components/company/ProjectHistory";
 import { JobDescriptionFile } from "@/components/company/JobDescriptionFile";
 import { ProjectLabels } from "@/components/company/ProjectLabels";
+import { ProjectAccess } from "@/components/company/ProjectAccess";
 import { ProjectNotices } from "@/components/company/ProjectNotices";
 import { ProjectSchedule } from "@/components/company/ProjectSchedule";
 import { ProjectOwner } from "@/components/company/ProjectOwner";
@@ -161,7 +162,8 @@ export function ProjectSettings({ projectId }: { projectId: string }) {
       </Card>
       {project.may_change_owner && project.owner_id !== undefined && (
         <Card className="settings-card" aria-labelledby="settings-access">
-          <h2 id="settings-access">Owner</h2>
+          <h2 id="settings-access">Access</h2>
+          <ProjectAccess projectId={projectId} />
           <ProjectOwner
             projectId={projectId}
             ownerId={project.owner_id}

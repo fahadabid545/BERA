@@ -58,6 +58,8 @@ KINDS_NAMED_IN_THE_TICKET = {
 # AtsScore: cvs/tests/test_ats_score.py (TestAnotherCompany).
 # ExtraFactorValues: cvs/tests/test_extra_factors.py (TestAnotherCompany).
 # ProjectFactorSettings: projects/tests/test_factor_settings.py (TestAnotherCompany).
+# ProjectNotice: projects/tests/test_project_notices.py (test_another_company_gets_not_found).
+# ProjectMember: cvs/tests/test_project_access_views.py (a person of another company is refused).
 # UsagePeriod, UsageCounter, CvUsage: usage/tests/test_usage_counting.py (kept apart per company).
 # NotificationChoice, NotificationSent: notifications/tests/test_notifications.py (TestChoices).
 # PaymentEvent: plans/tests/test_payment_events.py (TestAnotherCompany).
@@ -112,6 +114,8 @@ REAL_MODELS_WITH_ISOLATION_TESTS: set[str] = {
     "StageChange",
     "CandidateNote",
     "ProjectFactorSettings",
+    "ProjectNotice",
+    "ProjectMember",
     "SharedReport",
     "DownloadPackage",
 }

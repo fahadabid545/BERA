@@ -13,6 +13,7 @@ from platform_settings.service import get_setting
 from signin.authentication import CompanyAuthentication
 from signin.company_views import CompanyObjectView
 
+from .access import access_of, save_access
 from .company_defaults import describe as describe_defaults
 from .company_defaults import save_defaults
 from .deletion import delete_project
@@ -38,6 +39,7 @@ from .rescoring import rescore_everything
 from .scoring_settings import describe as describe_scoring
 from .scoring_settings import save_scoring_settings
 from .serializers import (
+    AccessSerializer,
     ChangeProjectOwnerSerializer,
     CreateProjectSerializer,
     DeleteProjectSerializer,
@@ -233,6 +235,28 @@ class ProjectDescriptionFile(ProjectView):
             )
         updated.refresh_from_db()
         return Response(describe(updated, request.user))
+
+
+class ProjectAccessView(ProjectView):
+    """Who may open this project. Only the company's owner reads or changes it."""
+
+    def permitted_roles(self):
+        return roles_allowed("project.change_owner")
+
+    def get(self, request, id):
+        return Response(access_of(self.get_object()))
+
+    def put(self, request, id):
+        serializer = AccessSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        project = save_access(
+            CompanyUser.objects.get(pk=request.user.user_id),
+            self.get_object(),
+            values["everyone"],
+            values["member_ids"],
+        )
+        return Response(access_of(project))
 
 
 class ProjectNotices(ProjectView):

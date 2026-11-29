@@ -28,7 +28,17 @@ def scope_to_company(queryset, user):
     """The records of the user's own company; other kinds of user have no company data here."""
     if user.kind != COMPANY_KIND or user.company_id is None:
         raise PermissionDenied()
-    return queryset.filter(company_id=user.company_id)
+    return _without_hidden_projects(queryset.filter(company_id=user.company_id))
+
+
+def _without_hidden_projects(queryset):
+    """A member does not reach a project, or anything in it, that was not opened to them."""
+    from projects.access import visible  # projects builds on this module
+
+    names = {field.name for field in queryset.model._meta.get_fields()}
+    if queryset.model._meta.label == "projects.Project":
+        return visible(queryset, "id")
+    return visible(queryset, "project_id") if "project" in names else queryset
 
 
 def require_role(user, allowed_roles):

@@ -41,6 +41,8 @@ class KindAuthentication(BaseAuthentication):
         if from_cookie and request.method not in SAFE_METHODS:
             enforce_csrf(request)
         request_context.bind_actor(user.user_id, user.company_id)
+        if self.kind == "company":
+            request_context.bind_viewer(user.user_id, user.role)
         return user, None
 
     def authenticate_header(self, request):

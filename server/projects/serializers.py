@@ -166,6 +166,13 @@ class LabelsField(serializers.ListField):
         return labels
 
 
+class AccessSerializer(StrictSerializer):
+    everyone = serializers.BooleanField()
+    member_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), required=False, default=list, max_length=500
+    )
+
+
 class NoticesSerializer(StrictSerializer):
     """Each field is optional: only what is sent changes."""
 
