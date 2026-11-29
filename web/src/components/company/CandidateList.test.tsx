@@ -401,7 +401,7 @@ describe("choosing candidates to compare", () => {
     row({ id: `c${n}`, candidate_id: `k${n}`, file_name: `cv${n}.pdf` }),
   );
   async function choose(count: number, onCompare = vi.fn()) {
-    serve(page(rows, { compare_limits: { min: 2, max: 4 } }));
+    serve(page(rows, { compare_minimum: 2 }));
     render(<CandidateList projectId="p1" onCompare={onCompare} />);
     await screen.findByRole("region", { name: "Candidates" });
     const user = userEvent.setup();
@@ -420,18 +420,43 @@ describe("choosing candidates to compare", () => {
     noCompareButton();
   });
 
-  it("hands over two to four chosen candidates", async () => {
+  it("hands over the chosen candidates", async () => {
     const { user, onCompare } = await choose(4);
     await user.click(compareButton());
     expect(onCompare).toHaveBeenCalledWith(["k1", "k2", "k3", "k4"]);
   });
 
-  it("says so clearly when more than four are chosen", async () => {
-    await choose(5);
+  it("has no upper limit: five or more can be compared", async () => {
+    const { user, onCompare } = await choose(5);
+    await user.click(compareButton());
+    expect(onCompare).toHaveBeenCalledWith(["k1", "k2", "k3", "k4", "k5"]);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("follows the least number the server asks for", async () => {
+    serve(page(rows, { compare_minimum: 3 }));
+    render(<CandidateList projectId="p1" onCompare={vi.fn()} />);
+    await screen.findByRole("region", { name: "Candidates" });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Select" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select cv1.pdf" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select cv2.pdf" }));
     noCompareButton();
-    expect(screen.getByRole("status").textContent).toBe(
-      "You can compare up to 4 candidates at a time. Choose fewer.",
-    );
+    await user.click(screen.getByRole("checkbox", { name: "Select cv3.pdf" }));
+    compareButton();
+  });
+
+  it("hands the chosen candidates over to add to the comparison list", async () => {
+    const onAddToComparison = vi.fn();
+    serve(page(rows, { compare_minimum: 2 }));
+    render(<CandidateList projectId="p1" onAddToComparison={onAddToComparison} />);
+    await screen.findByRole("region", { name: "Candidates" });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Select" }));
+    expect(screen.queryByRole("button", { name: "Add to comparison" })).toBeNull();
+    await user.click(screen.getByRole("checkbox", { name: "Select cv2.pdf" }));
+    await user.click(screen.getByRole("button", { name: "Add to comparison" }));
+    expect(onAddToComparison).toHaveBeenCalledWith(["k2"]);
   });
 });
 

@@ -2,7 +2,7 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from cvs.models import Candidate, CandidateScore, CvFile, RequirementResult
+from cvs.models import Candidate, CandidateScore, RequirementResult
 from cvs.tests.test_processing import Tenant, make_plan, set_setting
 from cvs.tests.test_ranked_list import add
 from projects.models import Requirement
@@ -97,22 +97,17 @@ class TestSideBySide:
     def test_the_name_is_shown_as_initials(self, tenant, trio):
         assert compare(tenant, trio[:2]).json()["candidates"][0]["name"] == "J. E."
 
-    def test_four_are_allowed_and_more_get_a_clear_message(self, tenant, trio):
-        extra = [add(tenant, f"x{n}.pdf", 40, minutes=10 + n) for n in range(2)]
-        assert compare(tenant, [*trio, extra[0]]).status_code == 200
+    def test_there_is_no_upper_limit(self, tenant, trio):
+        extra = [add(tenant, f"x{n}.pdf", 40, minutes=10 + n) for n in range(6)]
         response = compare(tenant, [*trio, *extra])
-        assert response.status_code == 400
-        error = response.json()["error"]
-        assert error["code"] == "too_many_to_compare"
-        assert "up to 4" in error["message"]
+        assert response.status_code == 200
+        assert len(response.json()["candidates"]) == 9
 
-    def test_the_limits_come_from_the_settings(self, tenant, trio):
-        set_setting("comparison.max_candidates", 3)
+    def test_the_lower_limit_comes_from_the_settings(self, tenant, trio):
+        assert compare(tenant, trio[:1]).status_code == 400
+        set_setting("comparison.min_candidates", 3)
+        assert compare(tenant, trio[:2]).status_code == 400
         assert compare(tenant, trio).status_code == 200
-        add(tenant, "d.pdf", 20, minutes=9)
-        assert (
-            compare(tenant, [*trio, CvFile.objects.get(original_name="d.pdf")]).status_code == 400
-        )
 
     def test_fewer_than_two_are_refused_with_the_field(self, tenant, trio):
         response = compare(tenant, trio[:1])
@@ -203,9 +198,9 @@ class TestMatrix:
         assert len(large) == len(small)
 
 
-def test_the_candidate_list_tells_the_page_how_many_can_be_compared(tenant, trio):
+def test_the_candidate_list_tells_the_page_how_few_can_be_compared(tenant, trio):
     link = f"/api/company/projects/{tenant.project.pk}/candidates/"
-    assert tenant.client.get(link).json()["compare_limits"] == {"min": 2, "max": 4}
+    assert tenant.client.get(link).json()["compare_minimum"] == 2
 
 
 class TestScoresAndFacts:

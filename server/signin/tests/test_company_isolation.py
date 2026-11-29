@@ -120,6 +120,10 @@ REAL_MODELS_WITH_ISOLATION_TESTS: set[str] = {
     "ProjectMember",
     "SharedReport",
     "DownloadPackage",
+    # Isolation is tried in cvs/tests/test_comparison_list.py (another company's list and
+    # candidates are never reachable).
+    "ComparisonList",
+    "ComparisonEntry",
 }
 
 

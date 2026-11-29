@@ -28,6 +28,8 @@ ROLES_ALLOWED = {
     "candidate.write_note": EVERYONE,
     # Both roles may remove an individual candidate; deleting a whole project is the owner's.
     "candidate.delete": EVERYONE,
+    # The comparison list is the team's: both roles add and remove candidates.
+    "comparison.edit": EVERYONE,
     "report.download": EVERYONE,
     "report.share": EVERYONE,
     "activity.view": OWNER_ONLY,

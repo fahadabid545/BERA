@@ -3,8 +3,9 @@
 Two views, both read live from the stored results (nothing calls the AI), so a candidate whose CV
 finishes later is in the matrix on its next look:
 
-- Side by side: 2 to 4 chosen candidates, with their scores and each requirement's verdict and
-  evidence next to each other (`GET .../compare/?ids=a,b`).
+- Side by side: the chosen candidates (at least two, no upper limit), with their scores and each
+  requirement's verdict and evidence next to each other (`GET .../compare/?ids=a,b`); and the
+  team's comparison list the same way (`comparison_list.py`, `GET .../comparison/`).
 - Matrix: every candidate that passes the list's filters against every requirement, best score
   first, one page at a time (`GET .../matrix/`, the same query as the candidate list).
 """
@@ -13,7 +14,7 @@ from uuid import UUID
 
 from django.http import Http404
 
-from core.errors import AppError, form_error
+from core.errors import form_error
 from core.personal_data import mask_name
 from platform_settings.service import get_setting
 from projects.models import Requirement
@@ -45,13 +46,7 @@ def _chosen_ids(raw):
         ids = list(dict.fromkeys(UUID(piece) for piece in pieces))
     except ValueError:
         raise Http404 from None
-    least, most = get_setting("comparison.min_candidates"), get_setting("comparison.max_candidates")
-    if len(ids) > most:
-        raise AppError(
-            "too_many_to_compare",
-            f"You can compare up to {most} candidates at a time. Choose fewer.",
-            status_code=400,
-        )
+    least = get_setting("comparison.min_candidates")
     if len(ids) < least:
         raise form_error({"ids": f"Choose at least {least} candidates to compare."})
     return ids
@@ -67,7 +62,11 @@ def _judgements(candidate_ids):
 def side_by_side(project, params):
     """The chosen candidates (in the order chosen) and the project's requirements. A candidate
     that is not in this project makes the whole request "not found"."""
-    ids = _chosen_ids(params.get("ids"))
+    return side_by_ids(project, _chosen_ids(params.get("ids")))
+
+
+def side_by_ids(project, ids):
+    """The candidates `ids` (in that order) and the project's requirements."""
     found = {
         candidate.pk: candidate
         for candidate in Candidate.objects.filter(

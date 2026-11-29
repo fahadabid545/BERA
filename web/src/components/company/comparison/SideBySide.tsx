@@ -16,15 +16,12 @@ import { TermLabel } from "./terms";
 import { VerdictMark } from "./VerdictMark";
 import { colourOf, displayName, type SideBySideBody } from "./types";
 
-/** The chosen candidates next to each other: who they are, what stands out, requirement by
- * requirement, where they sit among all candidates, and the words behind every verdict. */
 const VIEWS = ["overview", "requirements", "frontier", "evidence"] as const;
 
+/** The candidates named in the address, side by side. */
 export function SideBySide({ projectId, ids }: { projectId: string; ids: string }) {
   const [shown, setShown] = useState<SideBySideBody | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  const [open, setOpen] = useState<Evidence | null>(null);
-  const [view, chooseView] = useTabParam(VIEWS, "view");
   useEffect(() => {
     let stopped = false;
     void getJson<SideBySideBody>(`/api/company/projects/${projectId}/compare/?ids=${ids}`).then(
@@ -53,12 +50,32 @@ export function SideBySide({ projectId, ids }: { projectId: string; ids: string 
     );
   }
   if (!shown) return null;
+  return (
+    <div className="page-stack">
+      {back}
+      <ComparedView projectId={projectId} shown={shown} />
+    </div>
+  );
+}
+
+/** Candidates next to each other, in views: who they are, what stands out, requirement by
+ * requirement, where they sit among all candidates, and the words behind every verdict. */
+export function ComparedView({
+  projectId,
+  shown,
+  onRemove,
+}: {
+  projectId: string;
+  shown: SideBySideBody;
+  onRemove?: (candidateId: string) => void;
+}) {
+  const [open, setOpen] = useState<Evidence | null>(null);
+  const [view, chooseView] = useTabParam(VIEWS, "view");
   const chosen = Object.fromEntries(
     shown.candidates.map((item, index) => [item.id, colourOf(index)]),
   );
   return (
     <div className="page-stack">
-      {back}
       <EvidencePopup projectId={projectId} selection={open} onClose={() => setOpen(null)} />
       <Tabs
         label="Comparison"
@@ -70,7 +87,11 @@ export function SideBySide({ projectId, ids }: { projectId: string; ids: string 
             label: "Overview",
             content: (
               <div className="page-stack">
-                <CandidateCards projectId={projectId} candidates={shown.candidates} />
+                <CandidateCards
+                  projectId={projectId}
+                  candidates={shown.candidates}
+                  onRemove={onRemove}
+                />
                 <CompareInsights
                   facts={shown.insights}
                   candidates={shown.candidates}

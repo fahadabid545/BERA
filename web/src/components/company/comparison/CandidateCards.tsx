@@ -1,5 +1,5 @@
 import { ChartMark, TipLines } from "@/components/charts/ChartTip";
-import { Tag, TextLink } from "@/components/ui";
+import { Button, Tag, TextLink } from "@/components/ui";
 
 import { stageLabel } from "../stages";
 import { TermLabel } from "./terms";
@@ -10,9 +10,12 @@ import { LABEL_WORDS, colourOf, displayName, type Compared } from "./types";
 export function CandidateCards({
   projectId,
   candidates,
+  onRemove,
 }: {
   projectId: string;
   candidates: Compared[];
+  /** On the comparison list only: takes this candidate off it. */
+  onRemove?: (candidateId: string) => void;
 }) {
   const best = Math.max(...candidates.map((item) => (item.score ? Number(item.score) : -1)));
   return (
@@ -63,6 +66,15 @@ export function CandidateCards({
               )}
             </span>
           </ChartMark>
+          {onRemove && (
+            <Button
+              variant="secondary"
+              aria-label={`Remove ${displayName(item)} from comparison`}
+              onClick={() => onRemove(item.id)}
+            >
+              Remove
+            </Button>
+          )}
         </li>
       ))}
     </ul>

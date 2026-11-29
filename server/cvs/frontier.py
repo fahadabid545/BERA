@@ -84,10 +84,7 @@ def frontier(project, params):
     return {
         "axes": axes,
         "choices": list(AXES),
-        "compare_limits": {
-            "min": get_setting("comparison.min_candidates"),
-            "max": get_setting("comparison.max_candidates"),
-        },
+        "compare_minimum": get_setting("comparison.min_candidates"),
         "total": len(placed),
         "left_out": left_out,
         "frontier": on_frontier,

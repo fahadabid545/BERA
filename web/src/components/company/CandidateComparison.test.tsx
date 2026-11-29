@@ -170,12 +170,44 @@ describe("the page frame", () => {
       await screen.findByRole("heading", { level: 1, name: "Compare candidates" }),
     ).toBeTruthy();
     cleanup();
-    search = "";
+    search = "show=matrix";
     serve(matrix([matrixRow("k1")]));
     render(<CandidateComparison projectId="p1" />);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Compare candidates" }),
     ).toBeTruthy();
+  });
+});
+
+describe("what the page opens with", () => {
+  it("shows the comparison list, not the matrix, when the address names nobody", async () => {
+    serve({ ...side, customised: false });
+    render(<CandidateComparison projectId="p1" />);
+    expect((await screen.findAllByRole("link", { name: "J. E." })).length).toBeGreaterThan(0);
+    expect(paths()[0]).toBe("/api/company/projects/p1/comparison/");
+    expect(paths().some((path) => path.includes("/matrix/"))).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Comparison list" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("switches to the matrix of all candidates and remembers it in the address", async () => {
+    serve({ ...side, customised: false });
+    render(<CandidateComparison projectId="p1" />);
+    await userEvent.click(await screen.findByRole("button", { name: "All candidates" }));
+    expect(replace).toHaveBeenCalledWith("/company/projects/p1/compare?show=matrix", {
+      scroll: false,
+    });
+  });
+
+  it("still compares the candidates named in the address, without the list", async () => {
+    search = "ids=k1,k2";
+    serve(side);
+    render(<CandidateComparison projectId="p1" />);
+    await screen.findByRole("link", { name: "Back to candidates" });
+    expect(paths()[0]).toBe("/api/company/projects/p1/compare/?ids=k1,k2");
+    expect(screen.queryByRole("button", { name: "Comparison list" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Remove .* from comparison/ })).toBeNull();
   });
 });
 
@@ -433,8 +465,12 @@ describe("pareto frontier", () => {
 });
 
 describe("matrix", () => {
+  beforeEach(() => {
+    search = "show=matrix";
+  });
+
   it("asks for the matrix with the filters of the address and ignores others", async () => {
-    search = "score_min=60&grade=A,B&unknown=1";
+    search = "show=matrix&score_min=60&grade=A,B&unknown=1";
     serve(matrix([matrixRow("k1")]));
     render(<CandidateComparison projectId="p1" />);
     await screen.findByRole("region", { name: "Candidates against requirements" });
@@ -442,7 +478,7 @@ describe("matrix", () => {
   });
 
   it("has a Matrix tab and a Frontier tab, and shows the frontier on the second", async () => {
-    search = "view=frontier";
+    search = "show=matrix&view=frontier";
     serve(matrix([matrixRow("k1")]));
     render(<CandidateComparison projectId="p1" />);
     expect(await screen.findByRole("heading", { name: "Pareto frontier" })).toBeTruthy();

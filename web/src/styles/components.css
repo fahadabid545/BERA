@@ -2118,6 +2118,15 @@ button.chart-mark.ui-card {
   font: inherit;
   cursor: pointer;
 }
+.compare-cards > li {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  justify-items: start;
+}
+.compare-cards > li > :first-child {
+  justify-self: stretch;
+}
 .compare-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));

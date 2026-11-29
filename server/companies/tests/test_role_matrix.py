@@ -20,6 +20,7 @@ MEMBER_MAY = [
     "candidate.view",
     "candidate.change_stage",
     "candidate.write_note",
+    "comparison.edit",
     "candidate.delete",
     "report.download",
     "report.share",

@@ -302,6 +302,75 @@ describe("comparison links", () => {
   });
 });
 
+describe("adding to the comparison list", () => {
+  const row = (n: number) => ({
+    id: `c${n}`,
+    candidate_id: `k${n}`,
+    file_name: `cv${n}.pdf`,
+    name: "",
+    status: "done",
+    reason: "",
+    rank: n,
+    score: "80.0",
+    grade: "B",
+    outdated: false,
+    ats_score: 70,
+    label: "possible",
+    borderline: false,
+    stage: "new",
+    added_at: "2026-11-14T10:00:00Z",
+  });
+  function serve(addStatus = 200) {
+    fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path.endsWith("/comparison/") && init?.method === "POST") {
+        return addStatus < 400
+          ? { ok: true, status: 200, json: async () => ({}) }
+          : {
+              ok: false,
+              status: addStatus,
+              json: async () => ({ error: { code: "x", message: "Not found." } }),
+            };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () =>
+          path.includes("/reports/") ? NO_REPORTS : body({ count: 2, rows: [row(1), row(2)] }),
+      };
+    });
+  }
+  async function chooseBoth() {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Select" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Select cv1.pdf" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select cv2.pdf" }));
+    return user;
+  }
+
+  it("sends the chosen candidates and offers the comparison", async () => {
+    serve();
+    render(<CandidateBrowser projectId="p1" />);
+    const user = await chooseBoth();
+    await user.click(screen.getByRole("button", { name: "Add to comparison" }));
+    expect(await screen.findByText("Added to the comparison list")).toBeTruthy();
+    const call = fetchMock.mock.calls.find((item) => item[1]?.method === "POST")!;
+    expect(call[0]).toBe("/api/company/projects/p1/comparison/");
+    expect(JSON.parse(call[1].body as string)).toEqual({ candidate_ids: ["k1", "k2"] });
+    expect(screen.getByRole("link", { name: "Open comparison" }).getAttribute("href")).toBe(
+      "/company/projects/p1/compare",
+    );
+  });
+
+  it("shows the server's refusal in words and does not claim success", async () => {
+    serve(404);
+    render(<CandidateBrowser projectId="p1" />);
+    const user = await chooseBoth();
+    await user.click(screen.getByRole("button", { name: "Add to comparison" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Not found.");
+    expect(screen.queryByText("Added to the comparison list")).toBeNull();
+  });
+});
+
 describe("downloads", () => {
   const link = (dialog: HTMLElement, name: string) =>
     within(dialog).getByRole("link", { name }) as HTMLAnchorElement;

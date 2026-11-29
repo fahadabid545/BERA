@@ -3,8 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { Button, SegmentedControl } from "@/components/ui";
-import type { ApiError } from "@/lib/api";
+import { Button, ButtonLink, Dialog, SegmentedControl } from "@/components/ui";
+import { postJson, type ApiError } from "@/lib/api";
 
 import {
   CandidateFilters,
@@ -28,6 +28,8 @@ export function CandidateBrowser({ projectId }: { projectId: string }) {
   const [selecting, setSelecting] = useState(false);
   const [hasRows, setHasRows] = useState(false);
   const [downloadError, setDownloadError] = useState<ApiError | null>(null);
+  const [comparisonError, setComparisonError] = useState<ApiError | null>(null);
+  const [addedToComparison, setAddedToComparison] = useState(false);
 
   const view = searchParams.get("view") === "board" ? "board" : "list";
   const filters: Filters = {};
@@ -48,6 +50,15 @@ export function CandidateBrowser({ projectId }: { projectId: string }) {
     const result = await requestPackage(projectId, { candidates });
     if (result.ok) router.push(packagePage(result.data.id));
     else setDownloadError(result.error);
+  }
+
+  async function addToComparison(candidates: string[]) {
+    setComparisonError(null);
+    const result = await postJson(`/api/company/projects/${projectId}/comparison/`, {
+      candidate_ids: candidates,
+    });
+    if (result.ok) setAddedToComparison(true);
+    else setComparisonError(result.error);
   }
 
   const compareBase = `/company/projects/${projectId}/compare`;
@@ -95,7 +106,19 @@ export function CandidateBrowser({ projectId }: { projectId: string }) {
           onRequirements={setRequirements}
           onCompare={(ids) => router.push(`${compareBase}?ids=${ids.join(",")}`)}
           onDownload={(ids) => void downloadSelected(ids)}
+          onAddToComparison={(ids) => void addToComparison(ids)}
         />
+      )}
+      <Dialog
+        open={addedToComparison}
+        onOpenChange={setAddedToComparison}
+        title="Added to the comparison list"
+        actions={<ButtonLink href={compareBase}>Open comparison</ButtonLink>}
+      />
+      {comparisonError && (
+        <p className="ui-error" role="alert">
+          {comparisonError.message}
+        </p>
       )}
       {downloadError && (
         <p className="ui-error" role="alert">

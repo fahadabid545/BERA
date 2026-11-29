@@ -48,7 +48,7 @@ type Page = {
   count: number;
   filtered: boolean;
   requirements: RequirementChoice[];
-  compare_limits?: { min: number; max: number };
+  compare_minimum?: number;
   top?: { n: number; included: number; tied: boolean };
   refresh_seconds: number;
   rows: Row[];
@@ -91,6 +91,7 @@ export function CandidateList({
   onRequirements,
   onCompare,
   onDownload,
+  onAddToComparison,
   selecting: selectingFromPage,
   onSelectingChange,
   onHasRows,
@@ -101,6 +102,7 @@ export function CandidateList({
   onRequirements?: (requirements: RequirementChoice[]) => void;
   onCompare?: (candidateIds: string[]) => void;
   onDownload?: (candidateIds: string[]) => void;
+  onAddToComparison?: (candidateIds: string[]) => void;
   /** When the page owns the Select button (in its toolbar), it also owns the mode. */
   selecting?: boolean;
   onSelectingChange?: (selecting: boolean) => void;
@@ -186,20 +188,22 @@ export function CandidateList({
   const allSelected = selectable.length > 0 && selectable.every((id) => selected.includes(id));
   const toggle = (id: string, on: boolean) =>
     setSelected((current) => (on ? [...current, id] : current.filter((item) => item !== id)));
-  const limits = shown.compare_limits ?? { min: 2, max: 4 };
-  const tooManyToCompare = selected.length > limits.max;
+  const compareMinimum = shown.compare_minimum ?? 2;
   return (
     <div className="page-stack">
       {selecting ? (
         <div className="bulk-bar" role="group" aria-label="Selected candidates">
           <span className="bulk-bar__count">{selected.length} selected</span>
-          {selected.length >= limits.min && !tooManyToCompare && (
+          {selected.length >= compareMinimum && (
             <Button variant="secondary" onClick={() => onCompare?.(selected)}>
               Compare
             </Button>
           )}
           {selected.length > 0 && (
             <>
+              <Button variant="secondary" onClick={() => onAddToComparison?.(selected)}>
+                Add to comparison
+              </Button>
               <Button variant="secondary" onClick={() => onDownload?.(selected)}>
                 Download selected
               </Button>
@@ -249,9 +253,6 @@ export function CandidateList({
           The top {shown.top.n} shows {shown.top.included} candidates because of a tie at the
           cut-off score.
         </p>
-      )}
-      {tooManyToCompare && (
-        <p role="status">You can compare up to {limits.max} candidates at a time. Choose fewer.</p>
       )}
       {changeError && (
         <p className="ui-error" role="alert">

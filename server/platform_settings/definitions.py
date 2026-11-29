@@ -449,7 +449,7 @@ SETTINGS = [
     SettingDefinition("profitability.warning_margin_percent", 20, whole_number(0, 100)),
     # Comparing candidates (see cvs/comparison.py).
     SettingDefinition("comparison.min_candidates", 2, whole_number(2, 10)),
-    SettingDefinition("comparison.max_candidates", 4, whole_number(2, 10)),
+    SettingDefinition("comparison.default_count", 10, whole_number(1, 100)),
     SettingDefinition("comparison.matrix_page_size", 50, whole_number(1, 200)),
     SettingDefinition("comparison.frontier_max_points", 200, whole_number(10, 2000)),
     # AI outage handling (see ai/control.py): pause after this many failed calls in a row, for

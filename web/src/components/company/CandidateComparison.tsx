@@ -2,14 +2,22 @@
 
 import { useSearchParams } from "next/navigation";
 
+import { SegmentedControl } from "@/components/ui";
+import { useTabParam } from "@/lib/useTabParam";
+
 import { FILTER_KEYS } from "./CandidateFilters";
+import { ComparisonList } from "./ComparisonList";
 import { Matrix } from "./comparison/Matrix";
 import { SideBySide } from "./comparison/SideBySide";
 
-/** Candidates compared: with `ids` in the address, those candidates side by side; without, the
- * matrix of every candidate that passes the list's filters against every requirement. */
+const SHOWN = ["list", "matrix"] as const;
+
+/** Candidates compared: with `ids` in the address, those candidates side by side. Without, the
+ * team's comparison list side by side, or the matrix of every candidate that passes the list's
+ * filters against every requirement. */
 export function CandidateComparison({ projectId }: { projectId: string }) {
   const searchParams = useSearchParams();
+  const [shown, chooseShown] = useTabParam(SHOWN, "show");
   const ids = searchParams.get("ids");
   const filters = new URLSearchParams();
   for (const key of FILTER_KEYS) {
@@ -22,7 +30,22 @@ export function CandidateComparison({ projectId }: { projectId: string }) {
       {ids ? (
         <SideBySide projectId={projectId} ids={ids} />
       ) : (
-        <Matrix projectId={projectId} filterQuery={filters.toString()} />
+        <>
+          <SegmentedControl
+            label="Show"
+            value={shown}
+            options={[
+              { value: "list", label: "Comparison list" },
+              { value: "matrix", label: "All candidates" },
+            ]}
+            onChange={chooseShown}
+          />
+          {shown === "list" ? (
+            <ComparisonList projectId={projectId} />
+          ) : (
+            <Matrix projectId={projectId} filterQuery={filters.toString()} />
+          )}
+        </>
       )}
     </div>
   );

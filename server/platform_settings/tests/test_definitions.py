@@ -184,7 +184,7 @@ EXPECTED_DEFAULTS = {
     "dashboard.capacity_warning_percent": 90,
     "dashboard.missed_requirements_count": 10,
     "comparison.min_candidates": 2,
-    "comparison.max_candidates": 4,
+    "comparison.default_count": 10,
     "comparison.matrix_page_size": 50,
     "ai.pause_after_failures": 5,
     "ai.auto_pause_minutes": 10,

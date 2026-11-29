@@ -12,11 +12,12 @@ from projects.history import record_change
 from projects.models import Project
 from signin.company_views import CandidateDataView, CompanyObjectView
 
+from . import comparison_list
 from .board import board
 from .candidate_deletion import delete_candidate
 from .charts import company_charts, project_charts
 from .company_candidates import candidates_page
-from .comparison import matrix, side_by_side
+from .comparison import matrix, side_by_ids, side_by_side
 from .cv_highlights import highlighted
 from .dashboard import dashboard, report_csv
 from .dashboard import detail as dashboard_detail
@@ -41,6 +42,7 @@ from .notes import add_note, change_note, remove_note
 from .processing import cancel_unstarted, project_processing, retry_failed
 from .project_export import project_export_response
 from .ranking import ranked_list
+from .serializers import AddToComparisonSerializer
 from .service import batch_id_from, upload_cvs, upload_rules
 from .shared_reports import create_report, describe, reports_of, revoke_report
 from .stages import change_stage
@@ -481,6 +483,70 @@ class CandidateComparison(CandidateDataView):
 
     def get(self, request, id):
         return Response(side_by_side(self.get_object(), request.query_params))
+
+
+def _comparison_payload(project):
+    """The comparison list side by side, and whether the team has changed it from the default."""
+    return {
+        **side_by_ids(project, comparison_list.candidate_ids(project)),
+        "customised": comparison_list.is_customised(project),
+    }
+
+
+class ProjectComparison(CandidateDataView):
+    """The team's comparison list: read it, and add candidates to it (`candidate_ids`, or `all`
+    for every candidate that is not rejected)."""
+
+    queryset = Project.objects.all()
+
+    def permitted_roles(self):
+        return roles_allowed(
+            "candidate.view" if self.request.method == "GET" else "comparison.edit"
+        )
+
+    def get(self, request, id):
+        return Response(_comparison_payload(self.get_object()))
+
+    def post(self, request, id):
+        project = self.get_object()
+        serializer = AddToComparisonSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        actor = CompanyUser.objects.get(pk=request.user.user_id)
+        if serializer.validated_data["all"]:
+            comparison_list.add_all(project.pk, project.company_id, actor)
+        else:
+            comparison_list.add_candidates(
+                project.pk, project.company_id, actor, serializer.validated_data["candidate_ids"]
+            )
+        return Response(_comparison_payload(project))
+
+
+class ProjectComparisonCandidate(CandidateDataView):
+    """Takes one candidate off the comparison list."""
+
+    queryset = Project.objects.all()
+
+    def permitted_roles(self):
+        return roles_allowed("comparison.edit")
+
+    def delete(self, request, id, candidate_id):
+        project = self.get_object()
+        comparison_list.remove_candidate(project.pk, project.company_id, candidate_id)
+        return Response(_comparison_payload(project))
+
+
+class ProjectComparisonReset(CandidateDataView):
+    """Brings back the default list: the best candidates."""
+
+    queryset = Project.objects.all()
+
+    def permitted_roles(self):
+        return roles_allowed("comparison.edit")
+
+    def post(self, request, id):
+        project = self.get_object()
+        comparison_list.reset(project.pk, project.company_id)
+        return Response(_comparison_payload(project))
 
 
 class CandidateMatrix(CandidateDataView):

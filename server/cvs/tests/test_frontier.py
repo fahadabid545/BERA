@@ -71,10 +71,10 @@ class TestEndpoint:
         assert body["total"] == 3 and body["left_out"] == 1 and body["axes"] == "ai_ats"
         assert body["choices"] == ["ai_ats", "must_nice"]
 
-    def test_the_compare_limits_come_from_the_settings(self, tenant):
-        assert frontier(tenant).json()["compare_limits"] == {"min": 2, "max": 4}
-        set_setting("comparison.max_candidates", 3)
-        assert frontier(tenant).json()["compare_limits"]["max"] == 3
+    def test_the_compare_minimum_comes_from_the_settings(self, tenant):
+        assert frontier(tenant).json()["compare_minimum"] == 2
+        set_setting("comparison.min_candidates", 3)
+        assert frontier(tenant).json()["compare_minimum"] == 3
 
     def test_the_must_have_and_nice_to_have_scores_can_be_chosen(self, tenant):
         rows = self.make(tenant)

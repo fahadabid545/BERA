@@ -164,10 +164,7 @@ def ranked_list(project, params):
         "count": total,
         "filtered": bool(filters),
         "requirements": requirement_choices(project),
-        "compare_limits": {
-            "min": get_setting("comparison.min_candidates"),
-            "max": get_setting("comparison.max_candidates"),
-        },
+        "compare_minimum": get_setting("comparison.min_candidates"),
         "refresh_seconds": get_setting("live_updates.max_delay_seconds"),
         "rows": [_row(item, top) for item in window],
     }

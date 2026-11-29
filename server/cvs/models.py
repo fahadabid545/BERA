@@ -352,3 +352,34 @@ class DownloadPackage(CompanyOwnedModel):
     created_at = models.DateTimeField(auto_now_add=True)
     ready_at = models.DateTimeField(null=True)
     expires_at = models.DateTimeField(null=True)  # set when the package is ready
+
+
+class ComparisonList(CompanyOwnedModel):
+    """A project's own list of candidates to compare side by side (see `comparison_list.py`). It
+    exists only once someone has changed the default (the best candidates), and the whole team
+    shares it."""
+
+    project = models.OneToOneField(
+        "projects.Project", on_delete=models.PROTECT, related_name="comparison_list"
+    )
+
+
+class ComparisonEntry(CompanyOwnedModel):
+    """One candidate on a project's comparison list. It goes with the candidate when the
+    candidate is removed."""
+
+    comparison = models.ForeignKey(ComparisonList, on_delete=models.CASCADE, related_name="entries")
+    candidate = models.ForeignKey(
+        Candidate, on_delete=models.CASCADE, related_name="comparison_entries"
+    )
+    added_by = models.ForeignKey(
+        "companies.CompanyUser", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["comparison", "candidate"], name="one_entry_per_candidate_in_a_list"
+            )
+        ]

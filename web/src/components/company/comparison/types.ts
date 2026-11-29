@@ -34,6 +34,8 @@ export type SideBySideBody = {
   candidates: Compared[];
   insights: Fact[];
   points: Record<Verdict, number>;
+  /** Only on the team's comparison list: whether the team has changed it from the default. */
+  customised?: boolean;
 };
 
 /** Each candidate keeps one colour on the page: its card, its bars and its dot on the chart. */
