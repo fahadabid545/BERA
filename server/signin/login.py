@@ -63,6 +63,13 @@ def check_login(email, password):
 
     # From here the password was right, so saying more is no help to a guesser.
     guess_limit.forget_failures(email)
+    refuse_if_not_allowed(person)
+    return person
+
+
+def refuse_if_not_allowed(person):
+    """Raises when this person may not sign in, whatever proved who they are (a password, or an
+    email address that Google confirmed)."""
     if person.status == CompanyUser.Status.BLOCKED:
         raise AppError("access_blocked", ACCESS_BLOCKED, status_code=403)
     if person.company.status == Company.Status.SUSPENDED:
@@ -75,4 +82,3 @@ def check_login(email, password):
         raise AppError("company_deletion_pending", COMPANY_DELETION_PENDING, status_code=403)
     if not person.email_verified:
         raise AppError("email_not_verified", VERIFY_EMAIL_FIRST, status_code=403)
-    return person

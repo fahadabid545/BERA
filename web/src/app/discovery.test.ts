@@ -85,6 +85,7 @@ describe("search engines and private pages", () => {
       "/accept-invite",
       "/confirm-email-change",
       "/undo-company-deletion",
+      "/login/google",
     ]) {
       const response = middleware(new NextRequest(`https://bera.example.com${route}`));
       expect(response.headers.get("Referrer-Policy"), route).toBe("no-referrer");

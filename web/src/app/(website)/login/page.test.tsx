@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import GoogleReturnPage from "./google/page";
 import LoginPage from "./page";
 
 vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
@@ -11,8 +12,27 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 type Reply = { status?: number; body: unknown };
 
-function stubServer(replies: { login?: Reply; resend?: Reply }) {
+function stubServer(replies: {
+  login?: Reply;
+  resend?: Reply;
+  google?: Reply;
+  googleStart?: Reply;
+  googleOn?: boolean;
+}) {
   const fetchMock = vi.fn(async (path: string) => {
+    if (path.endsWith("/google/status/")) {
+      return new Response(JSON.stringify({ enabled: replies.googleOn ?? false }));
+    }
+    if (path.endsWith("/google/start/")) {
+      return new Response(JSON.stringify(replies.googleStart?.body ?? {}), {
+        status: replies.googleStart?.status ?? 200,
+      });
+    }
+    if (path.endsWith("/company/google/")) {
+      return new Response(JSON.stringify(replies.google?.body ?? {}), {
+        status: replies.google?.status ?? 200,
+      });
+    }
     const reply = path.endsWith("/resend/") ? replies.resend : replies.login;
     if (!reply || reply.body === "network-down") throw new TypeError("network down");
     return new Response(JSON.stringify(reply.body), { status: reply.status ?? 200 });
@@ -20,6 +40,12 @@ function stubServer(replies: { login?: Reply; resend?: Reply }) {
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
+
+/** The calls other than the quiet check of whether Google sign-in is on. */
+const loginCalls = (server: ReturnType<typeof stubServer>) =>
+  (server.mock.calls as unknown as [string, RequestInit][]).filter(
+    ([path]) => !String(path).endsWith("/google/status/"),
+  );
 
 function refusal(code: string, message: string, status = 400): Reply {
   return { status, body: { error: { code, message } } };
@@ -74,7 +100,7 @@ describe("signing in", () => {
     await openPage();
     await logIn();
     await waitFor(() => expect(push).toHaveBeenCalledWith("/company"));
-    const [path, init] = server.mock.calls[0] as unknown as [string, RequestInit];
+    const [path, init] = loginCalls(server)[0] as unknown as [string, RequestInit];
     expect(path).toBe("/api/auth/company/login/");
     expect(JSON.parse(String(init.body))).toEqual({
       email: "owner@example.test",
@@ -101,7 +127,7 @@ describe("signing in", () => {
     await openPage();
     await logIn();
     await waitFor(() => expect(push).toHaveBeenCalled());
-    const [path] = server.mock.calls[0] as unknown as [string];
+    const [path] = loginCalls(server)[0] as unknown as [string];
     expect(path).not.toContain("the-right-password-1");
     expect(String(push.mock.calls[0][0])).not.toContain("password");
   });
@@ -194,7 +220,7 @@ describe("an email that is not verified", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Resend verification email" }));
     const popup = await screen.findByRole("dialog");
     expect(within(popup).getByText(/we have sent a new link/)).toBeTruthy();
-    const [path, init] = server.mock.calls[1] as unknown as [string, RequestInit];
+    const [path, init] = loginCalls(server)[1] as unknown as [string, RequestInit];
     expect(path).toBe("/api/auth/company/verify-email/resend/");
     expect(JSON.parse(String(init.body))).toEqual({ email: "Owner@Example.test" });
   });
@@ -294,5 +320,79 @@ describe("two-step verification at login", () => {
     expect(push).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "I have saved my codes" }));
     expect(push).toHaveBeenCalledWith("/company");
+  });
+});
+
+describe("sign in with Google", () => {
+  it("shows no Google button while the server has no keys", async () => {
+    stubServer({ googleOn: false });
+    await openPage();
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull();
+  });
+
+  it("shows the button when the server has the keys and sends the person to Google", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    stubServer({
+      googleOn: true,
+      googleStart: { body: { url: "https://accounts.example.test/o" } },
+    });
+    await openPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.example.test/o"));
+  });
+
+  it("says so in words when Google cannot be started", async () => {
+    stubServer({
+      googleOn: true,
+      googleStart: refusal("google_off", "Signing in with Google is not available.", 404),
+    });
+    await openPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("not available");
+  });
+});
+
+describe("coming back from Google", () => {
+  async function comeBack(code = "c1", state = "s1") {
+    render(await GoogleReturnPage({ searchParams: Promise.resolve({ code, state }) }));
+  }
+
+  it("hands the code and state to the server and opens the dashboard", async () => {
+    const fetchMock = stubServer({ google: { body: { status: "ok" } } });
+    await comeBack();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/company"));
+    const call = loginCalls(fetchMock).find(([path]) => String(path).endsWith("/company/google/"));
+    expect(JSON.parse(String(call?.[1].body))).toEqual({
+      code: "c1",
+      state: "s1",
+    });
+  });
+
+  it("asks for the second step when the account has two-step on", async () => {
+    stubServer({ google: { body: { status: "two_step_required", challenge: "ch" } } });
+    await comeBack();
+    expect(await screen.findByLabelText(/code/i)).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's words when Google's address has no account", async () => {
+    stubServer({
+      google: refusal("google_no_account", "There is no Bera account for this Google address."),
+    });
+    await comeBack();
+    expect((await screen.findByRole("alert")).textContent).toContain("no Bera account");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows the plain login form, asking the server nothing, when there is no code", async () => {
+    const fetchMock = stubServer({});
+    render(await GoogleReturnPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("/company/google/"))).toBe(
+      false,
+    );
   });
 });

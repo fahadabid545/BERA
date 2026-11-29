@@ -32,3 +32,16 @@ class ChangePasswordSerializer(StrictSerializer):
     current_password = PasswordTextField()
     password = PasswordTextField()
     confirm_password = PasswordTextField()
+
+
+class GoogleCodeSerializer(StrictSerializer):
+    """What Google's redirect brings back: its one-time code and the state this browser sent."""
+
+    code = serializers.CharField(max_length=2048, trim_whitespace=False)
+    state = serializers.CharField(max_length=256, trim_whitespace=False)
+
+    def to_internal_value(self, data):
+        for name in ("code", "state"):
+            if isinstance(data, dict) and name in data and not isinstance(data[name], str):
+                raise serializers.ValidationError({name: ["Enter text."]})
+        return super().to_internal_value(data)

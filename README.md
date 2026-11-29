@@ -116,6 +116,17 @@ support." or "Please verify your email" (with a resend button). The existing log
 10 per minute per address applies as well. Passwords are only in the request body, never in
 addresses or logs.
 
+### Sign in with Google
+
+A person who already has an account can sign in with the Google account of the same, Google-confirmed
+email address. Google never creates an account, and every other check still applies (blocked person,
+suspended company, two-step verification). It is **off** (no button, endpoints answer "not found")
+until both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set; they are optional, so they are not
+in `REQUIRED_SETTINGS`. Create an OAuth web client in Google Cloud with the redirect address
+`<WEB_BASE_URL>/login/google` and give the app the two values (the secret is held by the app only).
+The server (`signin/google.py`) starts the sign-in with a one-time state in a protected cookie,
+swaps Google's code for the address over HTTPS, and then continues exactly like a password login.
+
 ### Password rules and changing a password
 
 The rules live once, in `core/passwords.py`: at least `passwords.min_length` (12) and at most

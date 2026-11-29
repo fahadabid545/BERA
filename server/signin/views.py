@@ -89,16 +89,10 @@ logout_all_company = make_logout_all_view(COMPANY, CompanyAuthentication)
 logout_all_admin = make_logout_all_view(ADMIN, AdminAuthentication)
 
 
-@api_view(["POST"])
-@authentication_classes([])
-@permission_classes([PublicAccess])  # the password is the credential
-@throttle_classes(limited(LoginThrottle))
-def login_company(request):
-    serializer = LoginSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    person = check_login(**serializer.validated_data)
+def continue_company_login(request, person):
+    """What follows once a person has proved who they are, by password or through Google."""
     request_context.bind_actor(person.pk, person.company_id)
-    # A right password is not enough where two-step is on, or the company requires it: the
+    # Proof of identity is not enough where two-step is on, or the company requires it: the
     # session only starts after the code (or after setting two-step up).
     if person.two_step_enabled:
         return Response(
@@ -109,6 +103,17 @@ def login_company(request):
             {"status": "two_step_setup_required", "challenge": make_challenge(person, SETUP)}
         )
     return finish_company_login(request, person)
+
+
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([PublicAccess])  # the password is the credential
+@throttle_classes(limited(LoginThrottle))
+def login_company(request):
+    serializer = LoginSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    person = check_login(**serializer.validated_data)
+    return continue_company_login(request, person)
 
 
 @api_view(["POST"])

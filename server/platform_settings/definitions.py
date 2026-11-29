@@ -409,6 +409,8 @@ SETTINGS = [
     # The board (see cvs/board.py): the letters before a candidate's number, and how many cards
     # one column loads at a time.
     SettingDefinition("candidates.key_prefix", "BE", short_text(10)),
+    # How long the server waits for Google when signing someone in (see signin/google.py).
+    SettingDefinition("signin.google_timeout_seconds", 10, whole_number(1, 60)),
     # The letters before a project's number on its card (see projects/models.py).
     SettingDefinition("projects.key_prefix", "PR", short_text(10)),
     SettingDefinition("candidates.board_column_size", 25, whole_number(1, 200)),

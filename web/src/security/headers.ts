@@ -16,6 +16,8 @@ const TOKEN_LINK_PREFIXES = [
   "/accept-invite",
   "/confirm-email-change",
   "/undo-company-deletion",
+  // Google's redirect brings a one-time code in the address.
+  "/login/google",
 ];
 const OTHER_PRIVATE_PREFIXES = ["/forgot-password", "/design"];
 
