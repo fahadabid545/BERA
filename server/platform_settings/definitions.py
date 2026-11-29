@@ -421,7 +421,7 @@ SETTINGS = [
     SettingDefinition("candidates.bulk_max", 200, whole_number(1, 5000)),
     SettingDefinition("notes.max_length", 2000, whole_number(1, 20000)),
     # Dashboard charts (see cvs/charts.py).
-    SettingDefinition("charts.ranking_max_bars", 10, whole_number(1, 50)),
+    SettingDefinition("charts.ranking_max_bars", 5, whole_number(1, 50)),
     SettingDefinition("charts.trend_days_choices", [7, 30, 90], list_of_whole_numbers(1, 365)),
     SettingDefinition("charts.trend_days_default", 7, whole_number(1, 365)),
     # The company dashboard (see cvs/dashboard.py).

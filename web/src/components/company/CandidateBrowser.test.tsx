@@ -202,7 +202,6 @@ describe("comparison links", () => {
       "Share report",
       "Shared links",
       "Download",
-      "Upload CVs",
     ]);
   });
 
@@ -263,11 +262,9 @@ describe("comparison links", () => {
     expect(screen.queryByRole("button", { name: "Select" })).toBeNull();
   });
 
-  it("Upload CVs goes to the upload area of the project overview", () => {
+  it("leaves uploading to the upload area above it", () => {
     render(<CandidateBrowser projectId="p1" />);
-    expect(screen.getByRole("link", { name: "Upload CVs" }).getAttribute("href")).toBe(
-      "/company/projects/p1#upload",
-    );
+    expect(screen.queryByRole("link", { name: "Upload CVs" })).toBeNull();
   });
 
   it("opens the side by side page for the chosen candidates", async () => {

@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { Button, ButtonLink, SegmentedControl } from "@/components/ui";
+import { Button, SegmentedControl } from "@/components/ui";
 import type { ApiError } from "@/lib/api";
 
 import {
@@ -80,7 +80,6 @@ export function CandidateBrowser({ projectId }: { projectId: string }) {
           )}
           <SharedReports projectId={projectId} />
           <DownloadMenu projectId={projectId} filters={filters} />
-          <ButtonLink href={`/company/projects/${projectId}#upload`}>Upload CVs</ButtonLink>
         </div>
       </div>
       {view === "board" ? (

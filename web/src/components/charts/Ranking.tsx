@@ -23,7 +23,7 @@ export function Ranking({
   candidates: RankedCandidate[];
 }) {
   return (
-    <ol className="chart-ranking" aria-label="Ranking">
+    <ol className="chart-ranking" aria-label="Top candidates">
       {candidates.map((item) => (
         <li key={item.candidate_id} className="chart-ranking__item">
           <ChartMark

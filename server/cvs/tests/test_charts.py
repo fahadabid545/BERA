@@ -119,9 +119,11 @@ class TestRanking:
         )  # fmt: skip
         assert len(charts(tenant).json()["ranking"]) == 3
         ProjectScoringSettings.objects.update(top_n=11)
-        assert len(charts(tenant).json()["ranking"]) == 10
+        assert len(charts(tenant).json()["ranking"]) == 5
         set_setting("charts.ranking_max_bars", 4)
         assert len(charts(tenant).json()["ranking"]) == 4
+        set_setting("charts.ranking_max_bars", 8)
+        assert len(charts(tenant).json()["ranking"]) == 8
 
     def test_rejected_candidates_are_not_in_it(self, tenant):
         row = add(tenant, "gone.pdf", 99)
@@ -272,3 +274,29 @@ class TestProjectCharts:
         with CaptureQueriesContext(connection) as large:
             charts(tenant)
         assert len(large) == len(small)
+
+
+class TestSummary:
+    def test_an_empty_project_has_its_card_figures(self, tenant):
+        summary = charts(tenant).json()["summary"]
+        assert summary["id"] == str(tenant.project.pk)
+        assert summary["cv_count"] == 0 and summary["best_score"] is None
+        assert summary["stage_counts"] == {}
+        assert summary["created_by"] and summary["created_at"]
+
+    def test_it_counts_cvs_best_score_and_stages(self, tenant):
+        add(tenant, "low.pdf", 40, minutes=1)
+        row = add(tenant, "high.pdf", 90, minutes=2)
+        move(tenant, row, "shortlisted")
+        summary = charts(tenant).json()["summary"]
+        assert summary["cv_count"] == 2
+        assert summary["best_score"] == 90.0
+        assert summary["stage_counts"] == {"new": 1, "shortlisted": 1}
+
+    def test_the_capacity_is_the_plans_per_project_limit(self, tenant):
+        assert charts(tenant).json()["summary"]["cv_capacity"] > 0
+
+    def test_nothing_of_another_project_is_mixed_in(self, tenant):
+        other = Tenant(make_plan())
+        add(other, "theirs.pdf", 99)
+        assert charts(tenant).json()["summary"]["best_score"] is None

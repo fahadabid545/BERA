@@ -10,36 +10,26 @@ let pathname = "/company/projects/p1";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 describe("project overview page", () => {
-  it("shows the Upload CVs area for the project it was opened for", async () => {
+  it("no longer holds the upload area, which lives with the candidates", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockImplementation(async (path: string) => ({
-        ok: !path.includes("/charts/"),
-        status: path.includes("/charts/") ? 404 : 200,
-        json: async () =>
-          path.includes("/charts/")
-            ? { error: { code: "not_found", message: "Not found." } }
-            : {
-                allowed_types: ["pdf"],
-                max_file_size_mb: 10,
-                max_files_per_batch: 30,
-                max_files_in_progress: 60,
-                files_in_progress: 0,
-                parallel_uploads: 3,
-              },
+      vi.fn().mockImplementation(async () => ({
+        ok: false,
+        status: 404,
+        json: async () => ({ error: { code: "not_found", message: "Not found." } }),
       })),
     );
     render(await ProjectOverviewPage({ params: Promise.resolve({ project: "p1" }) }));
-    expect(screen.getByRole("button", { name: "Upload CVs" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Upload CVs" })).toBeNull();
     await vi.waitFor(() =>
-      expect(vi.mocked(fetch).mock.calls.map((call) => call[0])).toContain(
+      expect(vi.mocked(fetch).mock.calls.map((call) => String(call[0]))).not.toContain(
         "/api/company/projects/p1/cvs/",
       ),
     );
     vi.unstubAllGlobals();
   });
 
-  it("shows the project's charts above the upload area", async () => {
+  it("shows the project's charts", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(async () => ({

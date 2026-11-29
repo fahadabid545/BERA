@@ -163,7 +163,7 @@ EXPECTED_DEFAULTS = {
     "candidates.board_column_size": 25,
     "candidates.bulk_max": 200,
     "notes.max_length": 2000,
-    "charts.ranking_max_bars": 10,
+    "charts.ranking_max_bars": 5,
     "charts.trend_days_choices": [7, 30, 90],
     "charts.trend_days_default": 7,
     "admin_dashboard.top_companies_count": 10,

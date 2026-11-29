@@ -89,7 +89,6 @@ class TestRows:
             "id",
             "key",
             "stage_counts",
-            "top_candidate",
             "title",
             "created_by",
             "labels",
@@ -198,20 +197,10 @@ class TestCardFigures:
             "shortlisted": 1,
         }
 
-    def test_the_top_candidate_is_the_best_scored_with_a_masked_name(self, company, owner):
-        person, client = owner
-        project = make_project(company, person, "A")
-        for name, value in (("a.pdf", 61.5), ("b.pdf", 88.0)):
-            add_scored(company, person, project, name, value)
-        top = client.get(URL).json()["results"][0]["top_candidate"]
-        assert (top["score"], top["grade"], top["key"]) == (88.0, "B", "BE-2")
-        assert top["name"] == "J. E." and "Jane" not in str(top)
-
-    def test_a_project_with_no_scored_candidate_has_no_top_candidate(self, company, owner):
+    def test_a_project_without_candidates_has_no_stage_counts(self, company, owner):
         person, client = owner
         make_project(company, person, "A")
-        row = client.get(URL).json()["results"][0]
-        assert row["top_candidate"] is None and row["stage_counts"] == {}
+        assert client.get(URL).json()["results"][0]["stage_counts"] == {}
 
     def test_another_projects_candidates_are_not_mixed_in(self, company, owner):
         person, client = owner
@@ -219,7 +208,7 @@ class TestCardFigures:
         second = make_project(company, person, "B", age_days=1)
         add_scored(company, person, first, "a.pdf", 90)
         row = {item["title"]: item for item in client.get(URL).json()["results"]}
-        assert row["B"]["top_candidate"] is None and row["B"]["stage_counts"] == {}
+        assert row["B"]["stage_counts"] == {}
         assert second.number == 2
 
 

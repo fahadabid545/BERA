@@ -172,6 +172,14 @@ const trendData = (days = 7) => ({
 });
 const projectData = (over: object = {}) => ({
   refresh_seconds: 3,
+  summary: {
+    created_by: "Fake Owner",
+    created_at: "2026-10-12T08:00:00Z",
+    cv_count: 48,
+    cv_capacity: 50,
+    best_score: 90,
+    stage_counts: { new: 21, shortlisted: 14 },
+  },
   funnel: STEPS,
   distribution: ["A", "B", "C", "D", "E"].map((grade) => ({ grade, count: 1 })),
   ranking: [
@@ -214,13 +222,54 @@ describe("project charts", () => {
     for (const title of [
       "Funnel",
       "Score distribution",
-      "Ranking",
+      "Top candidates",
       "Requirement coverage",
       "Trend",
     ]) {
       expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
     }
     expect(fetchMock.mock.calls[0][0]).toBe("/api/company/projects/p1/charts/");
+  });
+
+  it("shows the project's figures in one row", async () => {
+    answer(projectData());
+    render(<ProjectCharts projectId="p1" />);
+    const row = await screen.findByLabelText("Project summary");
+    expect(row.textContent).toContain("Best score90");
+    expect(row.textContent).toContain("CVs uploaded48 of 50");
+    expect(row.textContent).toContain("New21");
+    expect(row.textContent).toContain("Shortlisted14");
+    expect(row.textContent).toContain("Created byFake Owner");
+    expect(row.textContent).toContain("Created on12 Oct 2026");
+  });
+
+  it("says None for a project without a score and leaves out the limit when there is none", async () => {
+    answer(
+      projectData({
+        summary: {
+          created_by: "Fake Owner",
+          created_at: "2026-10-12T08:00:00Z",
+          cv_count: 3,
+          cv_capacity: 0,
+          best_score: null,
+          stage_counts: {},
+        },
+      }),
+    );
+    render(<ProjectCharts projectId="p1" />);
+    const row = await screen.findByLabelText("Project summary");
+    expect(row.textContent).toContain("Best scoreNone");
+    expect(row.textContent).toContain("CVs uploaded3");
+    expect(row.textContent).not.toContain(" of ");
+    expect(row.textContent).toContain("New0");
+  });
+
+  it("Top candidates has a View all link to the candidates tab", async () => {
+    answer(projectData());
+    render(<ProjectCharts projectId="p1" />);
+    expect((await screen.findByRole("link", { name: "View all" })).getAttribute("href")).toBe(
+      "/company/projects/p1/candidates",
+    );
   });
 
   it("says so for a project with no scored candidates or requirements", async () => {

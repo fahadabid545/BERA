@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { Card, Tag, tintAt } from "@/components/ui";
+import { formatShortDate } from "@/lib/formatShortDate";
 
 import { STAGE_COLOURS } from "./dashboard/StageBar";
 import { STAGES } from "./stages";
@@ -23,14 +24,6 @@ export type ProjectRow = {
   stage_counts: Record<string, number>;
   top_candidate: { id: string; key: string; name: string; score: number; grade: string } | null;
 };
-
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 const stageColour = (stage: string) => `var(--color-data-${STAGE_COLOURS[stage] ?? "grey"})`;
 
@@ -108,7 +101,7 @@ export function ProjectCard({ row, position }: { row: ProjectRow; position: numb
           <span>
             Created by <b>{row.created_by}</b>
           </span>
-          <span>{formatDate(row.created_at)}</span>
+          <span>{formatShortDate(row.created_at)}</span>
         </p>
       </div>
       <CvCount row={row} />

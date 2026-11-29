@@ -9,6 +9,8 @@ Each chart answers one question, and everything is counted from stored data when
 - ranking (project): who is at the top? The best candidates by AI score.
 - coverage (project): how well do the candidates meet each requirement? A verdict counts only
   while the requirement still has the wording it was judged against.
+- summary (project): the project's own figures, the same as its card: who made it and when, CVs
+  held out of the limit, best score and the candidates at each stage.
 - trend: is it more or less than before? CVs uploaded and CVs scored per day over the last N
   days, next to the N days before them, with the change in percent.
 """
@@ -23,6 +25,7 @@ from core.errors import form_error
 from core.personal_data import mask_name
 from platform_settings.service import get_setting
 from projects.access import visible
+from projects.listing import summary_of
 from projects.models import Requirement
 
 from .models import Candidate, CandidateScore, CvFile, RequirementResult, StageChange
@@ -196,6 +199,7 @@ def project_charts(project, raw_days):
     company_id = project.company_id
     return {
         "refresh_seconds": get_setting("live_updates.max_delay_seconds"),
+        "summary": summary_of(project),
         "funnel": funnel(company_id, project),
         "distribution": distribution(company_id, project),
         "ranking": ranking(project),
