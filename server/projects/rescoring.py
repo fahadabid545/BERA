@@ -5,6 +5,7 @@ before saving, and starting the re-scoring after it. The work itself is in `cvs/
 from django.db import transaction
 
 from core.errors import AppError
+from plans.limits import check_cvs_this_month
 
 from .models import Project, Requirement
 from .service import require_editable
@@ -15,14 +16,17 @@ EVERYTHING = "Scoring everything again means judging every CV against every requ
 NOTHING_TO_SCORE_CODE = "nothing_to_rescore"
 
 
-def require_acknowledged(rescoring, acknowledged, message):
-    """Stops a change that needs AI work when the AI is not allowed, or when the person has not
-    yet seen how many CVs will run and what it may cost."""
+def require_acknowledged(company_id, rescoring, acknowledged, message):
+    """Stops a change that needs AI work when the AI is not allowed, when the CVs to score again
+    do not fit in what is left of the month's CV limit (each counts again), or when the person
+    has not yet seen how many CVs will run, what it may cost and what it takes from the limit."""
     if rescoring["blocked"]:
         raise AppError(
             rescoring["code"], rescoring["message"], status_code=409,
             details={"prompt": rescoring["prompt"]},
         )  # fmt: skip
+    if rescoring["cvs"] > 0:
+        check_cvs_this_month(company_id, rescoring["cvs"]).raise_if_blocked()
     if rescoring["cvs"] > 0 and not acknowledged:
         raise AppError(
             RESCORING_CODE,
@@ -32,6 +36,7 @@ def require_acknowledged(rescoring, acknowledged, message):
                 "cvs": rescoring["cvs"],
                 "requirements": rescoring["requirements"],
                 "estimated_cost": f"{rescoring['estimated_cost']:.6f}",
+                "cvs_this_month": rescoring["cvs_this_month"],
             },
         )
 
@@ -55,7 +60,7 @@ def rescore_everything(project_id, company_id, acknowledged):
                 "There are no scored CVs to score again.",
                 status_code=409,
             )
-        require_acknowledged(rescoring, acknowledged, EVERYTHING)
+        require_acknowledged(company_id, rescoring, acknowledged, EVERYTHING)
         mark_everything_stale(project)
         queued = start(project)
     wake_workers(queued)

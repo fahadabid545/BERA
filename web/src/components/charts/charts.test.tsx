@@ -173,6 +173,7 @@ const trendData = (days = 7) => ({
 const projectData = (over: object = {}) => ({
   refresh_seconds: 3,
   summary: {
+    status: "active",
     created_by: "Fake Owner",
     created_at: "2026-10-12T08:00:00Z",
     cv_count: 48,
@@ -247,6 +248,7 @@ describe("project charts", () => {
     answer(
       projectData({
         summary: {
+          status: "active",
           created_by: "Fake Owner",
           created_at: "2026-10-12T08:00:00Z",
           cv_count: 3,
@@ -262,6 +264,22 @@ describe("project charts", () => {
     expect(row.textContent).toContain("CVs uploaded3");
     expect(row.textContent).not.toContain(" of ");
     expect(row.textContent).toContain("New0");
+  });
+
+  it("offers Rescore candidates and Screen new candidates on an active project", async () => {
+    answer(projectData());
+    render(<ProjectCharts projectId="p1" />);
+    expect(await screen.findByRole("button", { name: "Rescore candidates" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Screen new candidates" })).toBeTruthy();
+  });
+
+  it("offers neither on an archived project", async () => {
+    const active = projectData();
+    answer(projectData({ summary: { ...active.summary, status: "archived" } }));
+    render(<ProjectCharts projectId="p1" />);
+    await screen.findByLabelText("Project summary");
+    expect(screen.queryByRole("button", { name: "Rescore candidates" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Screen new candidates" })).toBeNull();
   });
 
   it("Top candidates has a View all link to the candidates tab", async () => {

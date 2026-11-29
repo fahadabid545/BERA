@@ -215,6 +215,7 @@ class TestRescoringNotice:
             "rescoring_estimate",
             lambda project, items: {
                 "cvs": 12, "requirements": 1, "estimated_cost": Decimal("0.84"),
+                "cvs_this_month": {"used": 3, "limit": 500, "left": 497},
                 "blocked": False, "code": "", "message": "", "prompt": None,
             },
         )  # fmt: skip
@@ -229,7 +230,12 @@ class TestRescoringNotice:
         assert response.status_code == 409
         error = response.json()["error"]
         assert error["code"] == "rescoring_needed"
-        assert error["details"] == {"cvs": 12, "requirements": 1, "estimated_cost": "0.840000"}
+        assert error["details"] == {
+            "cvs": 12,
+            "requirements": 1,
+            "estimated_cost": "0.840000",
+            "cvs_this_month": {"used": 3, "limit": 500, "left": 497},
+        }
         assert not Requirement.objects.filter(project=project).exists()
 
     def test_confirming_saves_it(self, client, project, scored):

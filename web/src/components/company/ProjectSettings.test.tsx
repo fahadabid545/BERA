@@ -65,6 +65,13 @@ describe("project settings", () => {
     expect(body(1)).toEqual({ title: "New title", job_description: "Looks after servers" });
   });
 
+  it("no longer holds the rescoring button, which lives on the overview", async () => {
+    reply(200, ACTIVE);
+    render(<ProjectSettings projectId="p1" />);
+    await screen.findByLabelText("Project title");
+    expect(screen.queryByRole("button", { name: "Rescore candidates" })).toBeNull();
+  });
+
   it("shows field mistakes next to the field", async () => {
     reply(200, ACTIVE);
     reply(400, {

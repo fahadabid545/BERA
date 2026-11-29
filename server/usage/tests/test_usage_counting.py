@@ -80,6 +80,26 @@ class TestCountingCvs:
         assert service.mark_scored(company.pk, cv) is False
         assert scored_total(company) == 1
 
+    def test_a_rescoring_run_counts_its_cvs_in_the_period_it_starts_in(self, company):
+        project = uuid.uuid4()
+        service.count_rescored(company.pk, project, 3, now=at(2030, 1, 20))
+        assert scored_total(company) == 3
+        assert counters(company, project).get().cvs_scored == 3
+        assert service.waiting_cvs(company.pk) == 0
+
+    def test_a_rescoring_run_counts_on_top_of_what_was_counted_before(self, company):
+        cv = uuid.uuid4()
+        service.accept_cv(company.pk, cv, now=at(2030, 1, 20))
+        service.mark_scored(company.pk, cv)
+        service.count_rescored(company.pk, None, 1, now=at(2030, 2, 20))
+        assert scored_total(company) == 2  # the first in January, the second in February
+        assert service.current_usage(company.pk, at(2030, 2, 20))["cvs_scored"] == 1
+
+    @pytest.mark.parametrize("cvs", [0, -2])
+    def test_a_rescoring_run_of_nothing_counts_nothing(self, company, cvs):
+        service.count_rescored(company.pk, None, cvs, now=at(2030, 1, 20))
+        assert scored_total(company) == 0
+
     def test_a_failed_cv_is_never_counted_and_stops_waiting(self, company):
         cv = uuid.uuid4()
         service.accept_cv(company.pk, cv, now=at(2030, 1, 20))

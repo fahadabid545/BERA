@@ -194,12 +194,13 @@ class TestOnlyTheChangedRequirementRuns:
         processing.tick()
         assert len(ai.calls) == 1 and "AWS certification" not in ai.calls[0]["text"]
 
-    def test_re_scoring_never_counts_the_cv_again(self, scored, ai):
+    def test_re_scoring_counts_the_cv_once_more_when_the_run_starts(self, scored, ai):
         before = usage.current_usage(scored.company_id)["cvs_scored"]
         edit(scored, {1: "Leading engineering teams"})
+        assert usage.current_usage(scored.company_id)["cvs_scored"] == before + 1
         ai.answers = [answer(entry(1, "met", TEAM))]
         processing.tick()
-        assert usage.current_usage(scored.company_id)["cvs_scored"] == before
+        assert usage.current_usage(scored.company_id)["cvs_scored"] == before + 1
         assert usage.waiting_cvs(scored.company_id) == 0
 
     def test_its_tokens_count_for_the_company(self, scored, ai):
@@ -231,12 +232,22 @@ class TestAPartialFailure:
         processing.tick()
         assert AiCall.objects.get().result == "failed"
 
-    def test_a_failed_re_scoring_does_not_take_the_cv_back_out_of_the_count(self, scored, ai):
+    def test_a_failed_re_scoring_does_not_give_its_place_back(self, scored, ai):
         before = usage.current_usage(scored.company_id)["cvs_scored"]
         edit(scored, {1: "Leading engineering teams"})
         ai.answers = [AiUnavailable("Timeout")]
         processing.tick()
-        assert usage.current_usage(scored.company_id)["cvs_scored"] == before
+        assert usage.current_usage(scored.company_id)["cvs_scored"] == before + 1
+
+    def test_retrying_a_failed_re_scoring_is_not_counted_again(self, scored, ai):
+        edit(scored, {1: "Leading engineering teams"})
+        ai.answers = [AiUnavailable("Timeout")]
+        processing.tick()
+        counted = usage.current_usage(scored.company_id)["cvs_scored"]
+        processing.retry_failed(CvFile.objects.get(pk=scored.cv_file_id))
+        ai.answers = [answer(entry(1, "met", TEAM))]
+        processing.tick()
+        assert usage.current_usage(scored.company_id)["cvs_scored"] == counted
 
     def test_retrying_finishes_the_job_even_when_the_months_limit_is_used_up(self, scored, ai):
         from plans.models import Plan
@@ -401,6 +412,57 @@ class TestRescoreEverything:
         error = self.refusal(scored, True)
         assert error.code == "rescoring_ai_not_allowed"
         assert score_of(scored).outdated is False and kicks == []
+
+    def test_it_counts_every_cv_it_queues_against_the_month(self, scored, kicks):
+        before = usage.current_usage(scored.company_id)["cvs_scored"]
+        self.run(scored)
+        assert usage.current_usage(scored.company_id)["cvs_scored"] == before + 1
+
+    def test_the_question_says_what_it_takes_from_the_months_limit(self, scored):
+        from plans.models import Plan
+
+        Plan.objects.update(cvs_per_month=500)
+        month = self.refusal(scored, False).details["cvs_this_month"]
+        assert month == {"used": 1, "limit": 500, "left": 499}
+
+    def test_it_is_refused_when_the_cvs_do_not_fit_in_what_is_left(self, scored, kicks):
+        from plans.models import Plan
+
+        Plan.objects.update(cvs_per_month=1)  # the one CV is already counted: nothing is left
+        error = self.refusal(scored, True)
+        assert error.code == "monthly_cv_limit_reached"
+        assert error.details["limit"] == 1 and error.details["prompt"]
+        assert score_of(scored).outdated is False and kicks == []
+        assert not RequirementResult.objects.filter(stale=True).exists()
+
+    def test_it_is_refused_before_asking_when_it_cannot_fit(self, scored):
+        from plans.models import Plan
+
+        Plan.objects.update(cvs_per_month=1)
+        assert self.refusal(scored, False).code == "monthly_cv_limit_reached"
+
+    def test_it_runs_when_exactly_as_many_are_left_as_it_needs(self, scored, kicks):
+        from plans.models import Plan
+
+        Plan.objects.update(cvs_per_month=2)
+        assert self.run(scored) == 1
+        assert usage.current_usage(scored.company_id)["cvs_scored"] == 2
+
+    def test_a_changed_requirement_is_refused_the_same_way(self, scored):
+        from core.errors import AppError
+        from plans.models import Plan
+
+        Plan.objects.update(cvs_per_month=1)
+        with pytest.raises(AppError) as refused:
+            edit(scored, {1: "Leading engineering teams"})
+        assert refused.value.code == "monthly_cv_limit_reached"
+        assert Requirement.objects.filter(text="Leading engineering teams").count() == 0
+
+    def test_an_unlimited_plan_is_never_refused_for_it(self, scored, kicks):
+        from plans.models import Plan
+
+        Plan.objects.update(cvs_per_month=None)
+        assert self.run(scored) == 1
 
     def test_an_archived_project_cannot_be_rescored(self, scored):
         from projects.models import Project

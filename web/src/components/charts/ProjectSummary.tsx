@@ -1,6 +1,7 @@
 import { formatShortDate } from "@/lib/formatShortDate";
 
 export type ProjectSummaryData = {
+  status: "active" | "archived";
   created_by: string;
   created_at: string;
   cv_count: number;

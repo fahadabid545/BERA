@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { CostEstimate, type Estimate } from "@/components/company/CostEstimate";
 import { Button, Dialog, Table, Tag, type TagVariant } from "@/components/ui";
 import { getJson, postJson, type ApiError, type ApiResult } from "@/lib/api";
 import { startLive } from "@/lib/live";
@@ -9,14 +10,6 @@ import { startLive } from "@/lib/live";
 type Status =
   "awaiting_confirmation" | "waiting" | "reading" | "scoring" | "done" | "failed" | "cancelled";
 type Item = { id: string; name: string; status: Status; reason: string; can_retry: boolean };
-type Used = { used: number; limit: number | null };
-type Estimate = {
-  cvs: number;
-  estimated_cost: string;
-  limits: { cvs_this_month: Used; cvs_in_project: Used };
-  blocked: boolean;
-  message: string;
-};
 type Processing = {
   ai_paused: boolean;
   ai_paused_message: string;
@@ -124,23 +117,7 @@ export function CvProcessing({ projectId }: { projectId: string }) {
             </Button>
           }
         >
-          <ul aria-label="Cost estimate">
-            <li>CVs: {estimate.cvs}</li>
-            <li>Approximate cost: ${estimate.estimated_cost}</li>
-            <li>
-              CVs this month: {estimate.limits.cvs_this_month.used} of{" "}
-              {estimate.limits.cvs_this_month.limit ?? "no limit"}
-            </li>
-            <li>
-              CVs in this project: {estimate.limits.cvs_in_project.used} of{" "}
-              {estimate.limits.cvs_in_project.limit ?? "no limit"}
-            </li>
-          </ul>
-          {estimate.blocked && (
-            <p className="ui-error" role="alert">
-              {estimate.message}
-            </p>
-          )}
+          <CostEstimate estimate={estimate} />
         </Dialog>
       )}
       {processing.counts.waiting > 0 && (

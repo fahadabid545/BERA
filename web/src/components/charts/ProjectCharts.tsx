@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { RescoreAll } from "@/components/company/RescoreAll";
+import { ScreenNewCandidates } from "@/components/company/ScreenNewCandidates";
 import { ButtonLink } from "@/components/ui";
 
 import { ChartCard } from "./ChartCard";
@@ -41,6 +43,12 @@ export function ProjectCharts({ projectId }: { projectId: string }) {
   }
   return (
     <div className="page-stack">
+      {data.summary.status !== "archived" && (
+        <div className="page-actions">
+          <RescoreAll projectId={projectId} />
+          <ScreenNewCandidates projectId={projectId} />
+        </div>
+      )}
       <ProjectSummary summary={data.summary} />
       <div className="chart-grid chart-grid--overview">
         <DetailDialog detail={detail} onClose={() => setDetail(null)} />

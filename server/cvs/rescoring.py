@@ -10,7 +10,9 @@
   (`estimate`), and a change that would pass the monthly AI token cap is refused.
 - Until a candidate has been judged again its score is marked Outdated. If the AI fails for a
   CV, the CV fails with a reason (it can be retried) and its old score stays, marked Outdated.
-  Re-scoring never counts a CV again against the plan's CV limits.
+  A re-scoring run counts every CV it queues against the month's CV limit again (see
+  `usage.count_rescored`), and a run that does not fit in what is left of the month is refused.
+  Retrying a CV whose re-scoring failed is free: it was counted when the run started.
 """
 
 from decimal import Decimal
@@ -18,9 +20,10 @@ from decimal import Decimal
 from django.utils import timezone
 
 from ai.costs import price_call
-from plans.limits import check_ai_allowed, prompt_kind
+from plans.limits import check_ai_allowed, check_cvs_this_month, prompt_kind
 from platform_settings.service import get_setting
 from projects.models import Requirement
+from usage import service as usage
 
 from .models import Candidate, CandidateScore, CvFile, RequirementResult
 from .processing import kick
@@ -64,12 +67,14 @@ def estimate(project, items, everything=False):
     company_id = project.company_id
     allowed = check_ai_allowed(company_id)
     blocked = bool(cvs and changed) and not allowed.allowed
+    month = check_cvs_this_month(company_id, cvs if changed else 0)
     return {
         "approximate": True,
         "cvs": cvs if changed else 0,
         "requirements": changed,
         "tokens_total": tokens_in + tokens_out if changed else 0,
         "estimated_cost": Decimal(cost) if changed else Decimal(0),
+        "cvs_this_month": {"used": month.used, "limit": month.limit, "left": month.room},
         "blocked": blocked,
         "code": BLOCKED_CODE,
         "message": allowed.message if blocked else "",
@@ -97,6 +102,7 @@ def start(project):
         finished_at=None,
         claim_token=None,
     )
+    usage.count_rescored(project.company_id, project.pk, queued)
     return queued
 
 

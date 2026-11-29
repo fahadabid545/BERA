@@ -110,6 +110,22 @@ def mark_scored(company_id, cv_id):
     return True
 
 
+def count_rescored(company_id, project_id, cvs, *, now=None):
+    """A re-scoring run judges `cvs` CVs again; each uses one CV of the period the run starts in,
+    even though the CV was counted once before. Not called for a retry of a failed re-scoring,
+    which was counted when it started."""
+    if cvs <= 0:
+        return
+    with transaction.atomic():
+        _lock(company_id)
+        period = _period_at(company_id, now or timezone.now())
+        counter = _counter(period, project_id)
+        UsageCounter.objects.filter(pk=counter.pk).update(cvs_scored=F("cvs_scored") + cvs)
+    from notifications.progress import after_cv_counted  # it reads the usage this module keeps
+
+    after_cv_counted(company_id)
+
+
 def is_counted(company_id, cv_id):
     """Whether the CV was already counted as scored (re-scoring it is then free of the limit)."""
     return CvUsage.objects.filter(company_id=company_id, cv_id=cv_id, status=Status.SCORED).exists()

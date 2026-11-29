@@ -13,7 +13,6 @@ import { ProjectAccess } from "@/components/company/ProjectAccess";
 import { ProjectNotices } from "@/components/company/ProjectNotices";
 import { ProjectSchedule } from "@/components/company/ProjectSchedule";
 import { ProjectOwner } from "@/components/company/ProjectOwner";
-import { RescoreAll } from "@/components/company/RescoreAll";
 import { Button, Card, Dialog, Input, Textarea } from "@/components/ui";
 import { deleteJson, getJson, patchJson, postJson, putJson, type ApiError } from "@/lib/api";
 
@@ -154,7 +153,6 @@ export function ProjectSettings({ projectId }: { projectId: string }) {
         <h2 id="settings-candidates">Candidates and scoring</h2>
         <CandidatePreferences projectId={projectId} readOnly={archived} />
         <ProjectSchedule projectId={projectId} readOnly={archived} />
-        {!archived && <RescoreAll projectId={projectId} />}
       </Card>
       <Card className="settings-card" aria-labelledby="settings-notifications">
         <h2 id="settings-notifications">Notifications</h2>

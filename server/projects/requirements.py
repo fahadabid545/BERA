@@ -81,7 +81,7 @@ def save_requirements(project_id, company_id, items, *, acknowledge_rescoring=Fa
         rescoring = None
         if changed_requirement_count(project, items):
             rescoring = rescoring_estimate(project, items)
-            require_acknowledged(rescoring, acknowledge_rescoring, REQUIREMENTS_CHANGED)
+            require_acknowledged(company_id, rescoring, acknowledge_rescoring, REQUIREMENTS_CHANGED)
         kept = set()
         for position, item in enumerate(items):
             fields = {
