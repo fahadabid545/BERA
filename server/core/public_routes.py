@@ -108,6 +108,26 @@ PUBLIC_ROUTES = [
         "Wrong guesses all look alike, are limited per address and pause the account.",
     ),
     PublicRoute(
+        route="api/auth/company/google/status/",
+        category="login",
+        reason="The login page asks, before anyone is signed in, whether Sign in with Google "
+        "is switched on. It answers yes or no and stores nothing.",
+    ),
+    PublicRoute(
+        route="api/auth/company/google/start/",
+        category="login",
+        reason="Starts a Google sign-in before there is a session. It only returns Google's "
+        "address and sets a one-time state in a protected cookie; it is limited like a login.",
+    ),
+    PublicRoute(
+        route="api/auth/company/google/",
+        category="login",
+        reason="Finishes a Google sign-in: the address Google confirms for the one-time code, "
+        "tied to this browser by the state cookie, is the credential. It never creates an "
+        "account, applies the same checks and two-step as a password, and is limited like a "
+        "login.",
+    ),
+    PublicRoute(
         route="api/auth/company/login/two-step/",
         category="login",
         reason="After a right password, a person with two-step verification gives the code "
