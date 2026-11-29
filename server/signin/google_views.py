@@ -1,6 +1,5 @@
 import hmac
 
-from django.conf import settings
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
@@ -14,6 +13,7 @@ from core.permissions import PublicAccess
 from core.throttles import LoginThrottle, limited
 
 from . import google
+from .cookies import GOOGLE_STATE_COOKIE, clear_google_state_cookie, set_google_state_cookie
 from .login import refuse_if_not_allowed
 from .serializers import GoogleCodeSerializer
 from .views import continue_company_login
@@ -41,15 +41,7 @@ def google_start(request):
     state = google.new_state()
     response = Response({"url": google.authorization_url(state)})
     # Only this browser can finish the sign-in it started: the state comes back with the code.
-    response.set_cookie(
-        google.STATE_COOKIE,
-        state,
-        max_age=google.STATE_SECONDS,
-        path="/api/auth/company/google/",
-        httponly=True,
-        secure=not settings.DEBUG,
-        samesite="Strict",
-    )
+    set_google_state_cookie(response, state, seconds=google.STATE_SECONDS)
     return response
 
 
@@ -62,7 +54,7 @@ def google_login(request):
         raise _off()
     serializer = GoogleCodeSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    saved = request.COOKIES.get(google.STATE_COOKIE, "")
+    saved = request.COOKIES.get(GOOGLE_STATE_COOKIE, "")
     sent = serializer.validated_data["state"]
     if not saved or not hmac.compare_digest(saved.encode(), sent.encode()):
         raise AppError(
@@ -73,5 +65,5 @@ def google_login(request):
     person = google.person_for(google.confirmed_email(serializer.validated_data["code"]))
     refuse_if_not_allowed(person)
     response = continue_company_login(request, person)
-    response.delete_cookie(google.STATE_COOKIE, path="/api/auth/company/google/")
+    clear_google_state_cookie(response)
     return response

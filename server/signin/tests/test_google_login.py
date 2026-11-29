@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 from companies.models import Company, CompanyUser
 from core.tests.factories import make_company, make_company_user
 from signin import google
-from signin.cookies import access_cookie_name
+from signin.cookies import GOOGLE_STATE_COOKIE, access_cookie_name
 from signin.models import Session
 
 START = "/api/auth/company/google/start/"
@@ -59,7 +59,7 @@ def started(client=None):
 
 
 def finish(client, state=None, code="fake-code"):
-    state = client.cookies[google.STATE_COOKIE].value if state is None else state
+    state = client.cookies[GOOGLE_STATE_COOKIE].value if state is None else state
     return client.post(FINISH, {"code": code, "state": state}, format="json")
 
 
@@ -77,14 +77,14 @@ class TestStarting:
         client, response = started()
         assert response.status_code == 200
         url = response.json()["url"]
-        state = client.cookies[google.STATE_COOKIE].value
+        state = client.cookies[GOOGLE_STATE_COOKIE].value
         assert url.startswith(google.AUTHORIZE_URL) and f"state={state}" in url
         assert "client_id=fake-client-id" in url and "fake-client-secret" not in url
-        cookie = response.cookies[google.STATE_COOKIE]
+        cookie = response.cookies[GOOGLE_STATE_COOKIE]
         assert cookie["httponly"] and cookie["samesite"] == "Strict"
 
     def test_every_start_has_its_own_state(self):
-        states = {started()[0].cookies[google.STATE_COOKIE].value for _ in range(3)}
+        states = {started()[0].cookies[GOOGLE_STATE_COOKIE].value for _ in range(3)}
         assert len(states) == 3
 
     def test_without_keys_it_is_off(self):
@@ -109,7 +109,7 @@ class TestSigningIn:
         assert response.status_code == 200 and response.json() == {"status": "ok"}
         assert Session.objects.get().user_id == account.pk
         assert access_cookie_name("company") in response.cookies
-        assert response.cookies[google.STATE_COOKIE].value == ""
+        assert response.cookies[GOOGLE_STATE_COOKIE].value == ""
 
     def test_the_code_goes_to_google_with_the_secret_only_on_the_server(self, google_says):
         owner()
@@ -186,7 +186,7 @@ class TestTheState:
     def test_the_state_is_used_once(self, google_says):
         owner()
         client, _ = started()
-        state = client.cookies[google.STATE_COOKIE].value
+        state = client.cookies[GOOGLE_STATE_COOKIE].value
         assert finish(client, state=state).status_code == 200
         assert error_code(finish(client, state=state)) == "google_failed"
 

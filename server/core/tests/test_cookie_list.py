@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from django.conf import settings
 from django.http import HttpResponse
 
-from signin.cookies import set_session_cookies
+from signin.cookies import set_google_state_cookie, set_session_cookies
 from signin.kinds import KINDS
 
 ROOT = Path(settings.BASE_DIR).parent
@@ -60,6 +60,9 @@ def test_the_cookies_the_server_sets_are_all_on_the_list():
         response = HttpResponse()
         set_session_cookies(response, kind, issued)
         set_by_server |= set(response.cookies)
+    response = HttpResponse()
+    set_google_state_cookie(response, "fake", seconds=60)
+    set_by_server |= set(response.cookies)
     unknown = set_by_server - our_names("cookie")
     assert not unknown, f"The server sets {sorted(unknown)}, which is not on the list." + REMINDER
     assert our_names("cookie") <= set_by_server, "A cookie on the list is no longer set."

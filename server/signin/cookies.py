@@ -67,3 +67,16 @@ def clear_session_cookies(response, kind):
         refresh_cookie_name(kind), path=REFRESH_PATH.format(kind=kind), samesite="Strict"
     )
     response.delete_cookie(CSRF_COOKIE, path="/", samesite="Strict")
+
+
+GOOGLE_STATE_COOKIE = "bera_google_state"
+GOOGLE_STATE_PATH = "/api/auth/company/google/"
+
+
+def set_google_state_cookie(response, state, *, seconds):
+    """The one-time state of a Google sign-in, so only this browser can finish it."""
+    _protected_cookie(response, GOOGLE_STATE_COOKIE, state, max_age=seconds, path=GOOGLE_STATE_PATH)
+
+
+def clear_google_state_cookie(response):
+    response.delete_cookie(GOOGLE_STATE_COOKIE, path=GOOGLE_STATE_PATH)

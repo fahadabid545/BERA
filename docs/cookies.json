@@ -28,6 +28,13 @@
     "set_by": "our code"
   },
   {
+    "name": "bera_google_state",
+    "storage": "cookie",
+    "purpose": "Ties a Sign in with Google attempt to the browser that started it (a random one-time value, HttpOnly, gone after ten minutes or when the sign-in ends).",
+    "essential": true,
+    "set_by": "our code"
+  },
+  {
     "name": "bera_csrf",
     "storage": "cookie",
     "purpose": "Protects signed-in actions from forged requests; the page copies it into a request header.",

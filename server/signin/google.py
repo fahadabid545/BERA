@@ -20,7 +20,6 @@ from platform_settings.service import get_setting
 AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
-STATE_COOKIE = "bera_google_state"
 STATE_SECONDS = 600
 
 
