@@ -48,17 +48,6 @@ afterEach(() => {
 });
 
 describe("project labels", () => {
-  it("shows a card's labels", async () => {
-    answer(page([{ ...ROW, labels: ["Sales", "Remote"] }]));
-    render(<ProjectsList />);
-    const labels = await screen.findByRole("list", { name: "Labels" });
-    expect(
-      within(labels)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["Sales", "Remote"]);
-  });
-
   it("offers a label filter only when the company has labels", async () => {
     answer(page([ROW]));
     render(<ProjectsList />);
@@ -80,25 +69,41 @@ describe("projects list", () => {
     answer(page([{ ...ROW, cv_count: 12 }]));
     render(<ProjectsList />);
     const card = await screen.findByRole("region", { name: "Backend engineer" });
-    expect(within(card).getByRole("heading", { name: "Backend engineer" })).toBeTruthy();
+    expect(within(card).getByText("PR-1")).toBeTruthy();
     expect(within(card).getByText("Fake Owner")).toBeTruthy();
     expect(within(card).getByText("20 Oct 2026")).toBeTruthy();
-    expect(within(card).getByText("12 of 50")).toBeTruthy();
+    expect(within(card).getByText("12")).toBeTruthy();
+    expect(within(card).getByText("of 50")).toBeTruthy();
+    expect(within(card).getByText("CVs uploaded")).toBeTruthy();
     const meter = within(card).getByRole("meter", { name: "CVs in Backend engineer" });
     expect(meter.getAttribute("aria-valuenow")).toBe("12");
     expect(meter.getAttribute("aria-valuemax")).toBe("50");
-    expect(within(card).getByRole("link", { name: "View more" }).getAttribute("href")).toBe(
-      `/company/projects/${ROW.id}`,
-    );
-    expect(within(card).getByRole("link", { name: "Compare" }).getAttribute("href")).toBe(
-      `/company/projects/${ROW.id}/compare`,
-    );
   });
 
-  it("says Full when a project holds as many CVs as it can", async () => {
+  it("the title opens the project and the card has no other buttons", async () => {
+    answer(page([ROW]));
+    render(<ProjectsList />);
+    const card = await screen.findByRole("region", { name: "Backend engineer" });
+    expect(within(card).getByRole("link", { name: "Backend engineer" }).getAttribute("href")).toBe(
+      `/company/projects/${ROW.id}`,
+    );
+    expect(within(card).getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("says the limit is reached when a project holds as many CVs as it can", async () => {
     answer(page([{ ...ROW, cv_count: 50 }]));
     render(<ProjectsList />);
-    expect(await screen.findByText("Full")).toBeTruthy();
+    const card = await screen.findByRole("region", { name: "Backend engineer" });
+    expect(within(card).getByText("CV limit reached")).toBeTruthy();
+    expect(card.getAttribute("data-full")).toBe("true");
+  });
+
+  it("does not say the limit is reached below it", async () => {
+    answer(page([{ ...ROW, cv_count: 49 }]));
+    render(<ProjectsList />);
+    const card = await screen.findByRole("region", { name: "Backend engineer" });
+    expect(within(card).queryByText("CV limit reached")).toBeNull();
+    expect(card.getAttribute("data-full")).toBe("false");
   });
 
   it("shows only the count, with no meter, when the plan allows no CVs", async () => {
@@ -106,7 +111,34 @@ describe("projects list", () => {
     render(<ProjectsList />);
     const card = await screen.findByRole("region", { name: "Backend engineer" });
     expect(within(card).queryByRole("meter")).toBeNull();
+    expect(within(card).queryByText(/^of /)).toBeNull();
+    expect(within(card).queryByText("CV limit reached")).toBeNull();
     expect(within(card).getByText("3")).toBeTruthy();
+  });
+
+  it("names every stage with its count in words, zero included", async () => {
+    answer(page([{ ...ROW, cv_count: 3, stage_counts: { new: 2, shortlisted: 1 } }]));
+    render(<ProjectsList />);
+    const stages = await screen.findByRole("list", { name: "Candidates by stage" });
+    const items = within(stages)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(items).toEqual([
+      "New2",
+      "Shortlisted1",
+      "Interviewed0",
+      "On hold0",
+      "Selected0",
+      "Rejected0",
+    ]);
+  });
+
+  it("no longer offers a card style or shows labels on the card", async () => {
+    answer(page([{ ...ROW, labels: ["Sales"] }]));
+    render(<ProjectsList />);
+    await screen.findByRole("region", { name: "Backend engineer" });
+    expect(screen.queryByRole("button", { name: "Spotlight" })).toBeNull();
+    expect(screen.queryByText("Sales")).toBeNull();
   });
 
   it("asks for active projects, newest first, by default", async () => {
@@ -171,13 +203,6 @@ describe("projects list", () => {
     expect(await screen.findByText("Archived")).toBeTruthy();
   });
 
-  it("shows a score when there is one", async () => {
-    answer(page([{ ...ROW, best_score: 87.5, cv_count: 12 }]));
-    render(<ProjectsList />);
-    expect(await screen.findByText("87.5")).toBeTruthy();
-    expect(screen.getByText("12 of 50")).toBeTruthy();
-  });
-
   it("paging: Previous is off on the first page and Next on the last", async () => {
     answer(page([ROW], 1, 2));
     render(<ProjectsList />);
@@ -209,75 +234,5 @@ describe("projects list", () => {
     answer({ error: { code: "internal_error", message: "Something went wrong." } }, 500);
     render(<ProjectsList />);
     expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong.");
-  });
-});
-
-describe("card styles", () => {
-  const withTop = {
-    ...ROW,
-    cv_count: 3,
-    best_score: 88,
-    stage_counts: { new: 2, shortlisted: 1 },
-    top_candidate: { id: "c1", key: "BE-2", name: "J. E.", score: 88, grade: "B" },
-  };
-
-  beforeEach(() => window.localStorage.clear());
-
-  it("opens with the Ticket style: key and the count at each stage", async () => {
-    answer(page([withTop]));
-    render(<ProjectsList />);
-    expect(await screen.findByText("PR-1")).toBeTruthy();
-    const stages = screen.getByRole("list", { name: "Candidates by stage" });
-    expect(stages.textContent).toContain("New 2");
-    expect(stages.textContent).toContain("Shortlisted 1");
-  });
-
-  it("Spotlight leads with the best candidate and shows no tint", async () => {
-    answer(page([withTop]));
-    const { container } = render(<ProjectsList />);
-    await userEvent.click(await screen.findByRole("button", { name: "Spotlight" }));
-    const best = await screen.findByLabelText("Best candidate");
-    expect(best.textContent).toContain("BE-2");
-    expect(best.textContent).toContain("J. E.");
-    expect(container.querySelector(".project-card")?.getAttribute("data-tint")).toBeNull();
-  });
-
-  it("Spotlight says so when nobody is scored", async () => {
-    answer(page([ROW]));
-    render(<ProjectsList />);
-    await userEvent.click(await screen.findByRole("button", { name: "Spotlight" }));
-    expect(await screen.findByText("No scored candidates")).toBeTruthy();
-  });
-
-  it("Pipeline shows the CV count and one bar of the stages", async () => {
-    answer(page([withTop]));
-    render(<ProjectsList />);
-    await userEvent.click(await screen.findByRole("button", { name: "Pipeline" }));
-    expect(await screen.findByRole("img", { name: "Candidates by stage" })).toBeTruthy();
-    expect(screen.getByText("CVs")).toBeTruthy();
-  });
-
-  it("remembers the chosen style in this browser", async () => {
-    answer(page([ROW]));
-    render(<ProjectsList />);
-    await userEvent.click(await screen.findByRole("button", { name: "Pipeline" }));
-    expect(window.localStorage.getItem("projects-card-style")).toBe("pipeline");
-    cleanup();
-    render(<ProjectsList />);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Pipeline" }).getAttribute("aria-pressed")).toBe(
-        "true",
-      ),
-    );
-  });
-
-  it("falls back to Ticket for a style it does not know", async () => {
-    window.localStorage.setItem("projects-card-style", "wide");
-    answer(page([ROW]));
-    render(<ProjectsList />);
-    await screen.findByText("PR-1");
-    expect(screen.getByRole("button", { name: "Ticket" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
   });
 });

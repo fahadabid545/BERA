@@ -4,7 +4,6 @@
    calm look. Colours come from tokens.css (the tints have light and dark values). */
 .count-card[data-tint],
 .kpi-card[data-tint],
-.project-card[data-tint],
 .plan-option[data-tint],
 .empty-state {
   background: var(--tint);
@@ -14,7 +13,6 @@
 }
 .count-card[data-tint]:hover,
 .kpi-card[data-tint]:hover,
-.project-card[data-tint]:hover,
 .plan-option[data-tint]:hover {
   background: var(--tint);
   box-shadow: 4px 4px 0 var(--color-control-border);
@@ -26,4 +24,20 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text);
+}
+
+/* Project cards: a gradient of the pastel, and the hard shadow on hover only. */
+.project-card[data-tint] {
+  background:
+    radial-gradient(90% 140% at 0% 0%, rgb(255 255 255 / 0.4), transparent 60%),
+    linear-gradient(135deg, var(--tint), color-mix(in srgb, var(--tint) 55%, var(--color-surface)));
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition);
+}
+.project-card[data-tint]:hover,
+.project-card[data-tint]:focus-within {
+  box-shadow: 8px 8px 0 var(--color-card-shade);
+  transform: translate(-4px, -4px);
+  z-index: 3;
 }

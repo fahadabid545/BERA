@@ -3,14 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { NEW_PROJECT_HREF } from "@/components/company/links";
-import { Button, ButtonLink, EmptyState, Input, Select, SegmentedControl } from "@/components/ui";
+import { Button, ButtonLink, EmptyState, Input, Select } from "@/components/ui";
 import { getJson, type ApiError } from "@/lib/api";
-import {
-  PROJECT_CARD_STYLES,
-  readProjectCardStyle,
-  writeProjectCardStyle,
-  type ProjectCardStyle,
-} from "@/lib/projectCardStyle";
 
 import { ProjectCard, type ProjectRow } from "./ProjectCards";
 
@@ -45,13 +39,6 @@ export function ProjectsList() {
   const [loaded, setLoaded] = useState<Page | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const latestRequest = useRef(0);
-  const [cardStyle, setCardStyle] = useState<ProjectCardStyle>("ticket");
-  // Read after mount: the server render has no browser storage.
-  useEffect(() => setCardStyle(readProjectCardStyle()), []);
-  function chooseCardStyle(next: string) {
-    setCardStyle(next as ProjectCardStyle);
-    writeProjectCardStyle(next as ProjectCardStyle);
-  }
 
   useEffect(() => {
     const request = ++latestRequest.current;
@@ -76,12 +63,6 @@ export function ProjectsList() {
   return (
     <div className="page-stack">
       <div className="page-actions">
-        <SegmentedControl
-          label="Card style"
-          value={cardStyle}
-          options={[...PROJECT_CARD_STYLES]}
-          onChange={chooseCardStyle}
-        />
         <ButtonLink href={NEW_PROJECT_HREF}>New project</ButtonLink>
       </div>
       <div className="page-actions">
@@ -125,7 +106,7 @@ export function ProjectsList() {
         <ul className="project-cards" aria-label="Projects">
           {loaded.results.map((row, position) => (
             <li key={row.id}>
-              <ProjectCard row={row} position={position} cardStyle={cardStyle} />
+              <ProjectCard row={row} position={position} />
             </li>
           ))}
         </ul>
