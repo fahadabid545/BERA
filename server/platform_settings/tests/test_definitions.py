@@ -156,6 +156,7 @@ EXPECTED_DEFAULTS = {
     "candidates.page_size": 25,
     "candidates.search_max_length": 200,
     "candidates.key_prefix": "BE",
+    "projects.key_prefix": "PR",
     "candidates.board_column_size": 25,
     "candidates.bulk_max": 200,
     "notes.max_length": 2000,

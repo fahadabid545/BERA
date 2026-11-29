@@ -8,6 +8,15 @@ const fetchMock = vi.fn();
 
 const ROW = {
   id: "11111111-1111-1111-1111-111111111111",
+  key: "PR-1",
+  stage_counts: {} as Record<string, number>,
+  top_candidate: null as null | {
+    id: string;
+    key: string;
+    name: string;
+    score: number;
+    grade: string;
+  },
   title: "Backend engineer",
   created_by: "Fake Owner",
   created_at: "2026-10-20T08:00:00Z",
@@ -200,5 +209,75 @@ describe("projects list", () => {
     answer({ error: { code: "internal_error", message: "Something went wrong." } }, 500);
     render(<ProjectsList />);
     expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong.");
+  });
+});
+
+describe("card styles", () => {
+  const withTop = {
+    ...ROW,
+    cv_count: 3,
+    best_score: 88,
+    stage_counts: { new: 2, shortlisted: 1 },
+    top_candidate: { id: "c1", key: "BE-2", name: "J. E.", score: 88, grade: "B" },
+  };
+
+  beforeEach(() => window.localStorage.clear());
+
+  it("opens with the Ticket style: key and the count at each stage", async () => {
+    answer(page([withTop]));
+    render(<ProjectsList />);
+    expect(await screen.findByText("PR-1")).toBeTruthy();
+    const stages = screen.getByRole("list", { name: "Candidates by stage" });
+    expect(stages.textContent).toContain("New 2");
+    expect(stages.textContent).toContain("Shortlisted 1");
+  });
+
+  it("Spotlight leads with the best candidate and shows no tint", async () => {
+    answer(page([withTop]));
+    const { container } = render(<ProjectsList />);
+    await userEvent.click(await screen.findByRole("button", { name: "Spotlight" }));
+    const best = await screen.findByLabelText("Best candidate");
+    expect(best.textContent).toContain("BE-2");
+    expect(best.textContent).toContain("J. E.");
+    expect(container.querySelector(".project-card")?.getAttribute("data-tint")).toBeNull();
+  });
+
+  it("Spotlight says so when nobody is scored", async () => {
+    answer(page([ROW]));
+    render(<ProjectsList />);
+    await userEvent.click(await screen.findByRole("button", { name: "Spotlight" }));
+    expect(await screen.findByText("No scored candidates")).toBeTruthy();
+  });
+
+  it("Pipeline shows the CV count and one bar of the stages", async () => {
+    answer(page([withTop]));
+    render(<ProjectsList />);
+    await userEvent.click(await screen.findByRole("button", { name: "Pipeline" }));
+    expect(await screen.findByRole("img", { name: "Candidates by stage" })).toBeTruthy();
+    expect(screen.getByText("CVs")).toBeTruthy();
+  });
+
+  it("remembers the chosen style in this browser", async () => {
+    answer(page([ROW]));
+    render(<ProjectsList />);
+    await userEvent.click(await screen.findByRole("button", { name: "Pipeline" }));
+    expect(window.localStorage.getItem("projects-card-style")).toBe("pipeline");
+    cleanup();
+    render(<ProjectsList />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Pipeline" }).getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
+    );
+  });
+
+  it("falls back to Ticket for a style it does not know", async () => {
+    window.localStorage.setItem("projects-card-style", "wide");
+    answer(page([ROW]));
+    render(<ProjectsList />);
+    await screen.findByText("PR-1");
+    expect(screen.getByRole("button", { name: "Ticket" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 });

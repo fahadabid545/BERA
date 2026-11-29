@@ -35,6 +35,7 @@ describe("browser storage", () => {
       "lib/publicChat.ts",
       "lib/betaFeedbackDay.ts",
       "lib/hiddenColumns.ts",
+      "lib/projectCardStyle.ts",
     ];
     const using = sourceFiles().filter((file) =>
       /localStorage|sessionStorage|indexedDB|document\.cookie/.test(readFileSync(file, "utf8")),
@@ -65,6 +66,12 @@ describe("browser storage", () => {
         (item) => item.storage === "localStorage" && item.name === `${prefix}:<project id>`,
       ),
     ).toBe(true);
+  });
+
+  it("the projects card style's storage key is on the list", () => {
+    const source = readFileSync(path.join(SOURCE, "lib", "projectCardStyle.ts"), "utf8");
+    const key = /STORAGE_KEY = "([^"]+)"/.exec(source)?.[1];
+    expect(LIST.some((item) => item.storage === "localStorage" && item.name === key)).toBe(true);
   });
 
   it("never writes a cookie from page scripts", () => {

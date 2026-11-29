@@ -87,6 +87,9 @@ class TestRows:
         row = body["results"][0]
         assert set(row) == {
             "id",
+            "key",
+            "stage_counts",
+            "top_candidate",
             "title",
             "created_by",
             "labels",
@@ -162,6 +165,62 @@ class TestRows:
 
     def test_nobody_signed_in_is_refused(self):
         assert APIClient().get(URL).status_code == 401
+
+
+class TestCardFigures:
+    def test_projects_are_numbered_in_order_within_their_company(self, company, owner):
+        person, _ = owner
+        first = make_project(company, person, "A")
+        second = make_project(company, person, "B")
+        other_company = make_company()
+        other_person, _ = sign_in(other_company)
+        theirs = make_project(other_company, other_person, "C")
+        assert (first.number, second.number, theirs.number) == (1, 2, 1)
+
+    def test_the_key_uses_the_prefix_from_the_settings(self, company, owner):
+        person, client = owner
+        make_project(company, person, "A")
+        assert client.get(URL).json()["results"][0]["key"] == "PR-1"
+        PlatformSetting.objects.create(key="projects.key_prefix", value="JOB")
+        clear_cache()
+        assert client.get(URL).json()["results"][0]["key"] == "JOB-1"
+
+    def test_stage_counts_name_only_stages_that_have_candidates(self, company, owner):
+        person, client = owner
+        project = make_project(company, person, "A")
+        for name, value in (("a.pdf", 50), ("b.pdf", 60), ("c.pdf", 70)):
+            add_scored(company, person, project, name, value)
+        from cvs.models import Candidate
+
+        Candidate.objects.filter(cv_file__original_name="c.pdf").update(stage="shortlisted")
+        assert client.get(URL).json()["results"][0]["stage_counts"] == {
+            "new": 2,
+            "shortlisted": 1,
+        }
+
+    def test_the_top_candidate_is_the_best_scored_with_a_masked_name(self, company, owner):
+        person, client = owner
+        project = make_project(company, person, "A")
+        for name, value in (("a.pdf", 61.5), ("b.pdf", 88.0)):
+            add_scored(company, person, project, name, value)
+        top = client.get(URL).json()["results"][0]["top_candidate"]
+        assert (top["score"], top["grade"], top["key"]) == (88.0, "B", "BE-2")
+        assert top["name"] == "J. E." and "Jane" not in str(top)
+
+    def test_a_project_with_no_scored_candidate_has_no_top_candidate(self, company, owner):
+        person, client = owner
+        make_project(company, person, "A")
+        row = client.get(URL).json()["results"][0]
+        assert row["top_candidate"] is None and row["stage_counts"] == {}
+
+    def test_another_projects_candidates_are_not_mixed_in(self, company, owner):
+        person, client = owner
+        first = make_project(company, person, "A")
+        second = make_project(company, person, "B", age_days=1)
+        add_scored(company, person, first, "a.pdf", 90)
+        row = {item["title"]: item for item in client.get(URL).json()["results"]}
+        assert row["B"]["top_candidate"] is None and row["B"]["stage_counts"] == {}
+        assert second.number == 2
 
 
 class TestOnlyOwnProjects:

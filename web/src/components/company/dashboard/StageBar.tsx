@@ -1,6 +1,6 @@
 import { stageLabel } from "../stages";
 
-const COLOURS: Record<string, string> = {
+export const STAGE_COLOURS: Record<string, string> = {
   new: "grey",
   shortlisted: "blue",
   interviewed: "violet",
@@ -24,7 +24,7 @@ function Segments({ items, onOpen }: { items: Split; onOpen: (stage: string) => 
               className="stage-bar__segment"
               style={{
                 flexGrow: item.count,
-                background: `var(--color-data-${COLOURS[item.flag] ?? "grey"})`,
+                background: `var(--color-data-${STAGE_COLOURS[item.flag] ?? "grey"})`,
               }}
               aria-hidden="true"
             />
@@ -42,7 +42,7 @@ function Segments({ items, onOpen }: { items: Split; onOpen: (stage: string) => 
             >
               <span
                 className="stage-bar__swatch"
-                style={{ background: `var(--color-data-${COLOURS[item.flag] ?? "grey"})` }}
+                style={{ background: `var(--color-data-${STAGE_COLOURS[item.flag] ?? "grey"})` }}
               />
               {stageLabel(item.flag)} <b>{item.count}</b>
             </button>

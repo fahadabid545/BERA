@@ -2,26 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { NEW_PROJECT_HREF, PROJECTS_HREF } from "@/components/company/links";
-import { Button, ButtonLink, Card, EmptyState, Input, Select, Tag, tintAt } from "@/components/ui";
+import { NEW_PROJECT_HREF } from "@/components/company/links";
+import { Button, ButtonLink, EmptyState, Input, Select, SegmentedControl } from "@/components/ui";
 import { getJson, type ApiError } from "@/lib/api";
+import {
+  PROJECT_CARD_STYLES,
+  readProjectCardStyle,
+  writeProjectCardStyle,
+  type ProjectCardStyle,
+} from "@/lib/projectCardStyle";
+
+import { ProjectCard, type ProjectRow } from "./ProjectCards";
 
 const LIST_URL = "/api/company/projects/";
 
-type Row = {
-  id: string;
-  title: string;
-  created_by: string;
-  created_at: string;
-  cv_count: number;
-  cv_capacity: number;
-  best_score: number | null;
-  status: "active" | "archived";
-  labels: string[];
-  updated_at: string;
-};
 type Page = {
-  results: Row[];
+  results: ProjectRow[];
   page: number;
   pages: number;
   total: number;
@@ -39,71 +35,6 @@ const FILTERS = [
   { value: "all", label: "All" },
 ];
 
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
-function ProjectCard({ row, position }: { row: Row; position: number }) {
-  const full = row.cv_capacity > 0 && row.cv_count >= row.cv_capacity;
-  return (
-    <Card className="ui-card project-card" data-tint={tintAt(position)} aria-label={row.title}>
-      <div className="project-card__head">
-        <h2 className="project-card__title">{row.title}</h2>
-        {row.status === "archived" && <Tag variant="neutral">Archived</Tag>}
-      </div>
-      {row.labels.length > 0 && (
-        <ul className="project-card__labels" aria-label="Labels">
-          {row.labels.map((label) => (
-            <li key={label}>
-              <Tag variant="neutral">{label}</Tag>
-            </li>
-          ))}
-        </ul>
-      )}
-      <dl className="project-card__facts">
-        <dt>Created by</dt>
-        <dd>{row.created_by}</dd>
-        <dt>Created on</dt>
-        <dd>{formatDate(row.created_at)}</dd>
-        <dt>CVs</dt>
-        <dd>
-          {row.cv_capacity > 0 ? `${row.cv_count} of ${row.cv_capacity}` : row.cv_count}
-          {full && <Tag variant="danger">Full</Tag>}
-        </dd>
-        <dt>Best score</dt>
-        <dd>{row.best_score === null ? "None" : row.best_score}</dd>
-      </dl>
-      {row.cv_capacity > 0 && (
-        <span
-          className="usage-bar project-card__bar"
-          role="meter"
-          aria-label={`CVs in ${row.title}`}
-          aria-valuemin={0}
-          aria-valuemax={row.cv_capacity}
-          aria-valuenow={Math.min(row.cv_count, row.cv_capacity)}
-        >
-          <span
-            className="usage-bar__fill"
-            style={{ width: `${Math.min(100, (row.cv_count / row.cv_capacity) * 100)}%` }}
-          />
-        </span>
-      )}
-      <div className="project-card__actions">
-        <ButtonLink variant="secondary" href={`${PROJECTS_HREF}/${row.id}`}>
-          View more
-        </ButtonLink>
-        <ButtonLink variant="secondary" href={`${PROJECTS_HREF}/${row.id}/compare`}>
-          Compare
-        </ButtonLink>
-      </div>
-    </Card>
-  );
-}
-
 /** The company's projects with search, sort, filter and paging; the server does all of it. */
 export function ProjectsList() {
   const [search, setSearch] = useState("");
@@ -114,6 +45,13 @@ export function ProjectsList() {
   const [loaded, setLoaded] = useState<Page | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const latestRequest = useRef(0);
+  const [cardStyle, setCardStyle] = useState<ProjectCardStyle>("ticket");
+  // Read after mount: the server render has no browser storage.
+  useEffect(() => setCardStyle(readProjectCardStyle()), []);
+  function chooseCardStyle(next: string) {
+    setCardStyle(next as ProjectCardStyle);
+    writeProjectCardStyle(next as ProjectCardStyle);
+  }
 
   useEffect(() => {
     const request = ++latestRequest.current;
@@ -138,6 +76,12 @@ export function ProjectsList() {
   return (
     <div className="page-stack">
       <div className="page-actions">
+        <SegmentedControl
+          label="Card style"
+          value={cardStyle}
+          options={[...PROJECT_CARD_STYLES]}
+          onChange={chooseCardStyle}
+        />
         <ButtonLink href={NEW_PROJECT_HREF}>New project</ButtonLink>
       </div>
       <div className="page-actions">
@@ -181,7 +125,7 @@ export function ProjectsList() {
         <ul className="project-cards" aria-label="Projects">
           {loaded.results.map((row, position) => (
             <li key={row.id}>
-              <ProjectCard row={row} position={position} />
+              <ProjectCard row={row} position={position} cardStyle={cardStyle} />
             </li>
           ))}
         </ul>

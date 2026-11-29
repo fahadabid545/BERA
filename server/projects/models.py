@@ -1,8 +1,9 @@
 from django.db import models
-from django.db.models import Q
+from django.db.models import Max, Q
 
 from core.models import CompanyOwnedModel
 from platform_settings.definitions import DEFINITIONS
+from platform_settings.service import get_setting
 
 
 class Project(CompanyOwnedModel):
@@ -49,6 +50,9 @@ class Project(CompanyOwnedModel):
     restricted = models.BooleanField(default=False)
     # Free tags the team uses to sort its projects; the company-wide list is read from these.
     labels = models.JSONField(default=list, blank=True)
+    # The project's number within its company, behind the key prefix (see `key`): one more than
+    # the company's highest.
+    number = models.PositiveIntegerField(editable=False)
     created_by = models.ForeignKey(
         "companies.CompanyUser", on_delete=models.PROTECT, related_name="+"
     )
@@ -74,7 +78,20 @@ class Project(CompanyOwnedModel):
             models.CheckConstraint(
                 condition=Q(status__in=["active", "archived"]), name="project_status_is_known"
             ),
+            models.UniqueConstraint(fields=["company", "number"], name="project_number_in_company"),
         ]
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.number is None:
+            # The company row is locked while a project is created (see `service.create_project`),
+            # so two creations cannot take the same number.
+            last = Project.objects.filter(company_id=self.company_id).aggregate(Max("number"))
+            self.number = (last["number__max"] or 0) + 1
+        super().save(*args, **kwargs)
+
+    @property
+    def key(self):
+        return f"{get_setting('projects.key_prefix')}-{self.number}"
 
 
 class Requirement(CompanyOwnedModel):

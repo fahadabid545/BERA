@@ -42,6 +42,13 @@
     "set_by": "our code"
   },
   {
+    "name": "projects-card-style",
+    "storage": "localStorage",
+    "purpose": "Remembers which card style (Ticket, Spotlight or Pipeline) a person chose for the projects page. Holds one word, stays in the browser and is never sent to the server.",
+    "essential": true,
+    "set_by": "our code"
+  },
+  {
     "name": "matrix-hidden-columns:<project id>",
     "storage": "localStorage",
     "purpose": "Remembers which requirement columns a person hid in a project's comparison matrix. Holds only requirement ids, stays in the browser and is never sent to the server.",
