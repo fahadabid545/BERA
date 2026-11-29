@@ -33,6 +33,7 @@ const COMPANY_PAGES: Record<string, readonly CompanyRole[]> = {
   "/company/candidates": ["owner", "member"],
   "/company/support": ["owner", "member"],
   "/company/support/[ticket]": ["owner", "member"],
+  "/company/support/topics/[topic]": ["owner", "member"],
   "/company/projects": ["owner", "member"],
   "/company/projects/new": ["owner", "member"],
   "/company/projects/[project]": ["owner", "member"],

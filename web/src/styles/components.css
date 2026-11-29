@@ -2977,3 +2977,29 @@ button.chart-mark.ui-card {
   justify-content: space-between;
   gap: var(--space-2);
 }
+
+/* The help page: a hero with search and a grid of topic cards. */
+.help-topics {
+  display: grid;
+  gap: var(--space-4);
+}
+.help-topics__hero {
+  display: grid;
+  gap: var(--space-3);
+  max-width: none;
+}
+.help-topics__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-topics__link {
+  color: inherit;
+  text-decoration: none;
+}
+.help-topics__card {
+  font-weight: 700;
+}
