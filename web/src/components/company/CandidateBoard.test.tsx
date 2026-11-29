@@ -90,6 +90,22 @@ describe("candidates board", () => {
     expect(await screen.findByText("Showing 1 of 60")).toBeTruthy();
   });
 
+  it("asks for another page of just that column when Load more is pressed", async () => {
+    serve(board({ new: [card()] }, { new: 60 }));
+    render(<CandidateBoard projectId="p1" filters={{ score_min: "80" }} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.at(-1)?.[0]).toContain("score_min=80&more=new"),
+    );
+  });
+
+  it("offers no Load more when a column is fully shown", async () => {
+    serve(board({ new: [card()] }, { new: 1 }));
+    render(<CandidateBoard projectId="p1" />);
+    await screen.findAllByRole("region");
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+
   it("sends the filters to the server", async () => {
     serve(board());
     render(<CandidateBoard projectId="p1" filters={{ score_min: "80" }} />);

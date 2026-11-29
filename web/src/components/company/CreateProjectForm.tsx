@@ -72,7 +72,8 @@ export function CreateProjectForm() {
         // The project exists, so a failed copy is retried from its settings, not from here.
         if (!kept.ok) return router.push(`${PROJECTS_HREF}/${result.data.id}/settings`);
       }
-      return router.push(PROJECTS_HREF);
+      // The requirements are drafted next, so that is where the person goes to confirm them.
+      return router.push(`${PROJECTS_HREF}/${result.data.id}/requirements`);
     }
     const found = warningsOf(result.error);
     if (found.length > 0) {

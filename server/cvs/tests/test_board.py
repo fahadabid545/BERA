@@ -69,6 +69,23 @@ class TestColumns:
         assert new["count"] == 3
         assert [card["file_name"] for card in new["cards"]] == ["c2.pdf", "c1.pdf"]
 
+    def test_more_adds_a_page_to_that_stage_only(self, tenant):
+        set_setting("candidates.board_column_size", 2)
+        for index in range(5):
+            add(tenant, f"c{index}.pdf", 50 + index)
+        add(tenant, "r.pdf", 10)
+        move(tenant, "r.pdf", "rejected")
+        columns = board_of(tenant, "?more=new")
+        assert len(columns["new"]["cards"]) == 4
+        assert len(board_of(tenant, "?more=new&more=new")["new"]["cards"]) == 5
+        assert len(columns["rejected"]["cards"]) == 1
+
+    def test_an_unknown_stage_in_more_is_ignored(self, tenant):
+        set_setting("candidates.board_column_size", 2)
+        for index in range(3):
+            add(tenant, f"c{index}.pdf", 50 + index)
+        assert len(board_of(tenant, "?more=nowhere")["new"]["cards"]) == 2
+
     def test_the_lists_filters_apply(self, tenant):
         add(tenant, "high.pdf", 90)
         add(tenant, "low.pdf", 40)

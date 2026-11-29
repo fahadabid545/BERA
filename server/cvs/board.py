@@ -2,7 +2,8 @@
 
 A card is a candidate with its key (the project's candidate number behind a prefix), masked name,
 latest role and score. Each column loads at most `candidates.board_column_size` cards and says
-how many candidates it holds in all. The list's filters apply; unlike the list, rejected
+how many candidates it holds in all; `more=<stage>` (repeatable) adds another column's worth of
+cards to that stage. The list's filters apply; unlike the list, rejected
 candidates have their own column instead of being hidden. CVs that are not yet candidates (still
 being read, or failed) are not cards.
 """
@@ -48,6 +49,12 @@ def _card(item):
     }
 
 
+def _pages_by_stage(params):
+    """How many columns' worth of cards each stage shows: one, plus a page for every `more`."""
+    asked = params.getlist("more") if hasattr(params, "getlist") else []
+    return {stage: 1 + asked.count(stage) for stage in STAGES}
+
+
 def board(project, params):
     filters = checked_filters(params, project)
     rows = apply_filters(
@@ -58,6 +65,7 @@ def board(project, params):
     ).filter(candidate__isnull=False)
     counts = dict(rows.order_by().values_list("stage_value").annotate(total=Count("pk")).order_by())
     size = get_setting("candidates.board_column_size")
+    pages = _pages_by_stage(params)
     order = ordering("score", "desc")
     return {
         "refresh_seconds": get_setting("live_updates.max_delay_seconds"),
@@ -68,7 +76,10 @@ def board(project, params):
                 "stage": stage,
                 "count": counts.get(stage, 0),
                 "cards": [
-                    _card(item) for item in rows.filter(stage_value=stage).order_by(*order)[:size]
+                    _card(item)
+                    for item in rows.filter(stage_value=stage).order_by(*order)[
+                        : size * pages[stage]
+                    ]
                 ],
             }
             for stage in STAGES

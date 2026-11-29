@@ -164,7 +164,12 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
+  transform: rotate(-1.5deg);
+  transition: transform 300ms var(--ease-site);
   animation: hero-card-in 700ms var(--ease-site) both;
+}
+.hero-demo__card:hover {
+  transform: rotate(0deg);
 }
 .hero-demo__card[data-leaving="true"] {
   animation: hero-card-out 450ms var(--ease-site) both;

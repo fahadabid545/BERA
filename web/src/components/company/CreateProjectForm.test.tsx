@@ -63,7 +63,7 @@ describe("keeping the original job description file", () => {
     reply(201, { id: "p9" });
     uploadFiles.mockResolvedValueOnce({ ok: true, data: {} });
     await userEvent.click(screen.getByRole("button", { name: "Create project" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects/p9/requirements"));
     expect(uploadFiles.mock.calls[1][0]).toBe("/api/company/projects/p9/description-file/");
   });
 
@@ -80,7 +80,7 @@ describe("keeping the original job description file", () => {
     render(<CreateProjectForm />);
     reply(201, { id: "p9" });
     await fillAndSubmit();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects/p9/requirements"));
     expect(uploadFiles).not.toHaveBeenCalled();
   });
 });
@@ -173,11 +173,11 @@ describe("create project form", () => {
     expect(await screen.findByText("The text was shortened to fit.")).toBeTruthy();
   });
 
-  it("sends the text and goes to the projects list when created", async () => {
+  it("sends the text and goes to the requirements page when created", async () => {
     reply(201, { id: "abc" });
     render(<CreateProjectForm />);
     await fillAndSubmit();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects/abc/requirements"));
     expect(sentBodies()[0]).toEqual({
       title: "Backend engineer",
       job_description: "Looks after servers",
@@ -219,7 +219,7 @@ describe("create project form", () => {
     expect(screen.getByText("You already have a project with this title.")).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Create anyway" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects/abc/requirements"));
     expect(sentBodies()[1].acknowledge_warnings).toBe(true);
     expect(sentBodies()[1].title).toBe("Backend engineer");
   });

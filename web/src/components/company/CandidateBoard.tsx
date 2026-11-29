@@ -54,10 +54,15 @@ export function CandidateBoard({
   const [dragged, setDragged] = useState<Card | null>(null);
   const [move, setMove] = useState<Move | null>(null);
   const [version, setVersion] = useState(0);
+  // One entry for every extra page of a column asked for; the server counts them per stage.
+  const [morePages, setMorePages] = useState<StageName[]>([]);
+  const boardQuery = new URLSearchParams(filterQuery);
+  morePages.forEach((stage) => boardQuery.append("more", stage));
+  const query = boardQuery.toString();
 
   useEffect(() => {
     return startLive(
-      () => getJson<BoardData>(`${base}board/${filterQuery && `?${filterQuery}`}`),
+      () => getJson<BoardData>(`${base}board/${query && `?${query}`}`),
       (result) => {
         if (result.ok) {
           setShown(result.data);
@@ -66,7 +71,7 @@ export function CandidateBoard({
         } else setError(result.error);
       },
     );
-  }, [base, filterQuery, onRequirements, version]);
+  }, [base, query, onRequirements, version]);
 
   async function confirmMove() {
     if (!move) return;
@@ -150,6 +155,14 @@ export function CandidateBoard({
               <p className="board__more">
                 Showing {column.cards.length} of {column.count}
               </p>
+            )}
+            {column.count > column.cards.length && (
+              <Button
+                variant="secondary"
+                onClick={() => setMorePages([...morePages, column.stage])}
+              >
+                Load more
+              </Button>
             )}
           </section>
         ))}
