@@ -197,6 +197,61 @@ def _counts(company_id, start, end):
     return counts
 
 
+def _daily(rows, column, first, count):
+    """How many of `rows` fall on each of the `count` days from `first`."""
+    found = dict(
+        rows.filter(
+            **{
+                f"{column}__date__gte": first,
+                f"{column}__date__lt": first + timedelta(days=count),
+            }
+        )
+        .order_by()
+        .values_list(f"{column}__date")
+        .annotate(total=Count("pk"))
+    )
+    return [found.get(first + timedelta(days=offset), 0) for offset in range(count)]
+
+
+def _awaiting_review(company_id):
+    """Scored candidates nobody has moved on from the first stage."""
+    return _candidates(company_id).filter(stage=Candidate.Stage.NEW, score__isnull=False)
+
+
+def _kpis(company_id, days):
+    """The four figures at the top of the overview. Screened and shortlisted compare the period
+    with the one before and carry a line of the last days; the other two are as of now."""
+    start, previous_start, end = windows(days)
+    spark = get_setting("dashboard.sparkline_days")
+    spark_start = timezone.now().date() - timedelta(days=spark - 1)
+    scores = _scores(company_id)
+    shortlisted = Candidate.Stage.SHORTLISTED
+    moved = visible(
+        StageChange.objects.filter(company_id=company_id, to_stage=shortlisted),
+        "candidate__project_id",
+    )
+    return {
+        "active_projects": card(
+            visible(
+                Project.objects.filter(company_id=company_id, status=Project.Status.ACTIVE), "id"
+            ).count(),
+            None,
+            [],
+        ),
+        "screened": card(
+            in_days(scores, "created_at", start, end).count(),
+            in_days(scores, "created_at", previous_start, start).count(),
+            _daily(scores, "created_at", spark_start, spark),
+        ),
+        "awaiting_review": card(_awaiting_review(company_id).count(), None, []),
+        "shortlisted": card(
+            _flagged(company_id, shortlisted, start, end).count(),
+            _flagged(company_id, shortlisted, previous_start, start).count(),
+            _daily(moved, "created_at", spark_start, spark),
+        ),
+    }
+
+
 def dashboard(company_id, raw_days):
     days = checked_period(raw_days)
     start, _, end = windows(days)
@@ -206,6 +261,7 @@ def dashboard(company_id, raw_days):
         "days": days,
         "choices": get_setting("dashboard.period_choices_days"),
         "counts": _counts(company_id, start, end),
+        "kpis": _kpis(company_id, days),
         "recommendations": _recommendations(company_id),
         "projects": _project_status_counts(company_id),
         "screening": _screening(company_id),
@@ -328,6 +384,8 @@ def detail(company_id, kind, key, raw_days, raw_project=None):
             .filter(score__created_at__date__gte=start, score__created_at__date__lt=end)
             .order_by("-score__score")
         )
+    elif kind == "metric" and key == "awaiting_review":
+        rows = _awaiting_review(company_id).order_by("-score__score")
     elif kind == "stage" and key in FLAG_STAGES:
         rows = _flagged(company_id, key, start, end).order_by("-score__score", "-created_at")
     elif kind == "flag" and key in Candidate.Stage.values:

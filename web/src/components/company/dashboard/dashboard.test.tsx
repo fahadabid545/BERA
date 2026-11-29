@@ -262,6 +262,12 @@ const data = (over: Partial<DashboardData> = {}): DashboardData => ({
     selected: 4,
     rejected: 20,
   },
+  kpis: {
+    active_projects: { value: 5, previous: null, change: null, series: [] },
+    screened: { value: 198, previous: 160, change: 23.8, series: [4, 9, 6, 12, 8, 15, 11] },
+    awaiting_review: { value: 41, previous: null, change: null, series: [] },
+    shortlisted: { value: 64, previous: 70, change: -8.6, series: [9, 7, 12, 8, 6, 10, 12] },
+  },
   recommendations: {
     total: 198,
     parts: [
@@ -391,6 +397,8 @@ const onTab = vi.fn();
 const show = (tab: DashboardSection = "overview") =>
   render(<CompanyDashboard tab={tab} onTab={onTab} />);
 
+const asked = () => String(fetchMock.mock.calls.at(-1)?.[0]);
+
 describe("CompanyDashboard", () => {
   it("has four tabs and shows only the chosen one", async () => {
     route(data());
@@ -421,32 +429,50 @@ describe("CompanyDashboard", () => {
     );
   });
 
-  it("Overview shows only a name and a number in each card, with no comparison", async () => {
+  it("Overview opens with four figures, the first two with a change and a line", async () => {
     route(data());
     const { container } = show("overview");
-    expect(await screen.findByText("CVs scored")).toBeTruthy();
-    const cards = [...container.querySelectorAll(".count-card")].map((item) => item.textContent);
-    const tints = [...container.querySelectorAll(".count-card")].map((item) =>
-      item.getAttribute("data-tint"),
-    );
-    expect(new Set(tints.slice(0, 5)).size).toBe(5);
-    expect(cards).toEqual([
-      "Projects5",
-      "CVs scored198",
-      "Shortlisted64",
-      "Interviewed12",
-      "On hold3",
-      "Selected4",
-      "Rejected20",
-    ]);
-    expect(container.textContent).not.toMatch(/before|previous|Activity|Quick actions/i);
+    expect(await screen.findByText("CVs screened")).toBeTruthy();
+    const cards = [...container.querySelectorAll(".kpi-card")].map((item) => item.textContent);
+    expect(cards).toHaveLength(4);
+    expect(cards[0]).toContain("Active projects");
+    expect(cards[1]).toContain("+23.8%");
+    expect(cards[1]).toContain("198");
+    expect(cards[2]).toContain("Awaiting review");
+    expect(cards[3]).toContain("-8.6%");
+    expect(container.querySelectorAll(".sparkline")).toHaveLength(2);
   });
 
-  it("the projects number goes to the projects page", async () => {
+  it("the stage bar lists every stage with its number, rejected apart", async () => {
     route(data());
+    const { container } = show("overview");
+    expect(await screen.findByRole("button", { name: "Shortlisted: 3" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Rejected: 4" })).toBeTruthy();
+    expect(container.querySelectorAll(".stage-bar__track")).toHaveLength(2);
+  });
+
+  it("a stage in the bar opens the candidates in it", async () => {
+    route(data());
+    const user = userEvent.setup();
     show("overview");
-    const link = await screen.findByRole("link", { name: "5" });
-    expect(link.getAttribute("href")).toBe("/company/projects");
+    await user.click(await screen.findByRole("button", { name: "Interviewed: 2" }));
+    await vi.waitFor(() => expect(asked()).toContain("kind=flag&key=interviewed"));
+  });
+
+  it("the active projects figure opens the projects", async () => {
+    route(data());
+    const user = userEvent.setup();
+    show("overview");
+    await user.click(await screen.findByRole("button", { name: /Active projects/ }));
+    await vi.waitFor(() => expect(asked()).toContain("kind=screening"));
+  });
+
+  it("awaiting review opens the scored candidates still in the first stage", async () => {
+    route(data());
+    const user = userEvent.setup();
+    show("overview");
+    await user.click(await screen.findByRole("button", { name: /Awaiting review/ }));
+    await vi.waitFor(() => expect(asked()).toContain("kind=metric&key=awaiting_review"));
   });
 
   it("a flag number opens the candidates behind it, and a row's flag can be changed", async () => {
@@ -469,7 +495,7 @@ describe("CompanyDashboard", () => {
     });
     const user = userEvent.setup();
     show("overview");
-    await user.click(await screen.findByRole("button", { name: "Shortlisted: 64" }));
+    await user.click(await screen.findByRole("button", { name: /Shortlisted.*64/ }));
     const dialog = await screen.findByRole("dialog");
     expect(
       fetchMock.mock.calls.some(([url]) =>
@@ -503,7 +529,7 @@ describe("CompanyDashboard", () => {
     );
     const user = userEvent.setup();
     show("overview");
-    await user.click(await screen.findByRole("button", { name: "CVs scored: 198" }));
+    await user.click(await screen.findByRole("button", { name: /CVs screened.*198/ }));
     const dialog = await screen.findByRole("dialog");
     await user.click(await within(dialog).findByText("Python Developer"));
     expect(push).toHaveBeenCalledWith("/company/projects/p1/candidates/c1");
@@ -678,7 +704,6 @@ describe("CompanyDashboard", () => {
     const user = userEvent.setup();
     show("projects");
     await screen.findByRole("heading", { name: "Projects overview" });
-    const asked = () => String(fetchMock.mock.calls.at(-1)?.[0]);
     await user.click(screen.getByRole("button", { name: /Not started/ }));
     await vi.waitFor(() => expect(asked()).toContain("kind=project_status&key=not_started"));
     await user.click(await screen.findByRole("button", { name: "Close" }));
@@ -691,7 +716,6 @@ describe("CompanyDashboard", () => {
     const user = userEvent.setup();
     show("candidates");
     await screen.findByRole("heading", { name: "Score distribution" });
-    const asked = () => String(fetchMock.mock.calls.at(-1)?.[0]);
     await user.click(screen.getByRole("button", { name: /Possible/ }));
     await vi.waitFor(() => expect(asked()).toContain("kind=recommendation&key=possible"));
     await user.click(await screen.findByRole("button", { name: "Close" }));
@@ -715,6 +739,13 @@ describe("CompanyDashboard", () => {
           selected: 0,
           rejected: 0,
         },
+        kpis: {
+          active_projects: { value: 0, previous: null, change: null, series: [] },
+          screened: { value: 0, previous: 0, change: null, series: [0, 0, 0] },
+          awaiting_review: { value: 0, previous: null, change: null, series: [] },
+          shortlisted: { value: 0, previous: 0, change: null, series: [0, 0, 0] },
+        },
+        flag_split: [{ flag: "selected", count: 0 }],
         recommendations: { total: 0, parts: [] },
         projects: { not_started: 0, in_progress: 0, ready: 0 },
         screening: { uploaded: 0, scored: 0, percent: null },

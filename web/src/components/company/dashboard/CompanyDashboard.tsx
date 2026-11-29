@@ -15,7 +15,8 @@ import { ExportDialog } from "./ExportDialog";
 import { Gauge } from "./Gauge";
 import { stageLabel } from "../stages";
 import { CandidateListDialog, type CandidateList } from "./CandidateListDialog";
-import { CountCards } from "./CountCards";
+import { KpiStrip } from "./KpiStrip";
+import { StageBar } from "./StageBar";
 import {
   AverageScores,
   MissedRequirements,
@@ -231,12 +232,29 @@ export function CompanyDashboard({
             value: "overview",
             label: "Overview",
             content: data ? (
-              <CountCards
-                counts={data.counts}
-                onOpen={(key, title) =>
-                  setList({ kind: key === "scored" ? "metric" : "stage", key, title })
-                }
-              />
+              <div className="dashboard__section">
+                <KpiStrip
+                  kpis={data.kpis}
+                  period={`the last ${data.days} days`}
+                  onOpen={(key) => {
+                    if (key === "active_projects") open("screening", "all", "Active projects");
+                    else if (key === "screened")
+                      setList({ kind: "metric", key: "scored", title: "CVs screened" });
+                    else if (key === "awaiting_review")
+                      setList({ kind: "metric", key, title: "Awaiting review" });
+                    else setList({ kind: "stage", key, title: "Shortlisted" });
+                  }}
+                />
+                <Card className="ui-card">
+                  <div className="chart-card__header">
+                    <h2>Candidates by stage</h2>
+                  </div>
+                  <StageBar
+                    split={data.flag_split}
+                    onOpen={(stage) => open("flag", stage, stageLabel(stage))}
+                  />
+                </Card>
+              </div>
             ) : (
               unavailable
             ),

@@ -33,6 +33,7 @@ export type DashboardData = {
   days: number;
   choices: number[];
   counts: Counts;
+  kpis: Record<"active_projects" | "screened" | "awaiting_review" | "shortlisted", Card>;
   recommendations: { total: number; parts: { label: string; count: number }[] };
   projects: { not_started: number; in_progress: number; ready: number };
   screening: { uploaded: number; scored: number; percent: number | null };

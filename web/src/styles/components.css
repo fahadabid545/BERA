@@ -2860,3 +2860,47 @@ button.chart-mark.ui-card {
     top: var(--space-4);
   }
 }
+
+/* The stage bar of the dashboard overview: colour is a fill; the words carry the meaning. */
+.stage-bar {
+  display: grid;
+  gap: var(--space-3);
+}
+.stage-bar__track {
+  display: flex;
+  gap: 2px;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+.stage-bar__segment {
+  min-width: 2px;
+}
+.stage-bar__segment--empty {
+  flex: 1;
+  background: var(--color-border);
+}
+.stage-bar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage-bar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.stage-bar__swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}

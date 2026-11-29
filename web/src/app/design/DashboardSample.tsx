@@ -1,6 +1,7 @@
 "use client";
 
-import { CountCards } from "@/components/company/dashboard/CountCards";
+import { KpiStrip } from "@/components/company/dashboard/KpiStrip";
+import { StageBar } from "@/components/company/dashboard/StageBar";
 import { Donut } from "@/components/company/dashboard/Donut";
 import { Gauge } from "@/components/company/dashboard/Gauge";
 import { KpiCard } from "@/components/company/dashboard/KpiCard";
@@ -67,17 +68,26 @@ export function DashboardSample() {
           card={{ value: 72.4, previous: 73.6, change: -1.2, series: [75, 74, 76, 73, 72, 73, 72] }}
         />
       </div>
-      <CountCards
+      <KpiStrip
+        period="the last 30 days"
         onOpen={nothing}
-        counts={{
-          projects: 8,
-          scored: 198,
-          shortlisted: 64,
-          interviewed: 12,
-          on_hold: 3,
-          selected: 4,
-          rejected: 20,
+        kpis={{
+          active_projects: { value: 8, previous: null, change: null, series: [] },
+          screened: { value: 198, previous: 160, change: 23.8, series: [4, 9, 6, 12, 8, 15, 11] },
+          awaiting_review: { value: 41, previous: null, change: null, series: [] },
+          shortlisted: { value: 64, previous: 70, change: -8.6, series: [9, 7, 12, 8, 6, 10, 12] },
         }}
+      />
+      <StageBar
+        onOpen={nothing}
+        split={[
+          { flag: "new", count: 120 },
+          { flag: "shortlisted", count: 64 },
+          { flag: "interviewed", count: 12 },
+          { flag: "on_hold", count: 3 },
+          { flag: "selected", count: 4 },
+          { flag: "rejected", count: 20 },
+        ]}
       />
       <div className="dashboard__row">
         <Donut

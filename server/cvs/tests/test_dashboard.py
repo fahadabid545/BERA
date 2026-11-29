@@ -97,7 +97,7 @@ class TestCounts:
     def test_there_is_no_comparison_with_an_earlier_period(self, tenant):
         body = board(tenant)
         assert set(body) == {
-            "refresh_seconds", "days", "choices", "counts",
+            "refresh_seconds", "days", "choices", "counts", "kpis",
             "recommendations", "projects", "screening", "top", "project_rows", "attention",
             "uploads_per_day", "flag_split", "missed_requirements",
         }  # fmt: skip
@@ -136,6 +136,55 @@ class TestCounts:
         move(theirs, add(theirs, "theirs.pdf", 99), "selected")
         counts = board(tenant)["counts"]
         assert counts["scored"] == 0 and counts["selected"] == 0
+
+
+class TestKpis:
+    def test_an_empty_company_has_zeros_and_flat_lines(self, tenant):
+        kpis = board(tenant)["kpis"]
+        assert kpis["screened"]["value"] == 0 and kpis["screened"]["series"] == [0] * 7
+        assert kpis["awaiting_review"] == {
+            "value": 0, "previous": None, "change": None, "series": [],
+        }  # fmt: skip
+
+    def test_screened_compares_the_period_with_the_one_before(self, tenant):
+        for days_ago in (0, 1):
+            stamp(add(tenant, f"now{days_ago}.pdf", 80, minutes=days_ago), days_ago)
+        stamp(add(tenant, "before.pdf", 80, minutes=5), 9)
+        card = board(tenant, "?days=7")["kpis"]["screened"]
+        assert (card["value"], card["previous"], card["change"]) == (2, 1, 100.0)
+        assert sum(card["series"]) == 2 and len(card["series"]) == 7
+
+    def test_nothing_before_means_no_change(self, tenant):
+        stamp(add(tenant, "a.pdf", 80), 0)
+        assert board(tenant, "?days=7")["kpis"]["screened"]["change"] is None
+
+    def test_shortlisted_counts_flags_of_each_period(self, tenant):
+        move(tenant, add(tenant, "a.pdf", 70), "shortlisted", days_ago=1)
+        move(tenant, add(tenant, "b.pdf", 70, minutes=1), "shortlisted", days_ago=9)
+        card = board(tenant, "?days=7")["kpis"]["shortlisted"]
+        assert (card["value"], card["previous"]) == (1, 1)
+        assert sum(card["series"]) == 1
+
+    def test_awaiting_review_is_scored_candidates_still_new(self, tenant):
+        add(tenant, "new.pdf", 70)
+        move(tenant, add(tenant, "moved.pdf", 70, minutes=1), "shortlisted")
+        assert board(tenant)["kpis"]["awaiting_review"]["value"] == 1
+        body = behind(tenant, "metric", "awaiting_review").json()
+        assert body["total"] == 1
+
+    def test_active_projects_leave_out_archived_ones(self, tenant):
+        archived = second_project(tenant, "Old")
+        Project.objects.filter(pk=archived.project.pk).update(status="archived")
+        assert board(tenant)["kpis"]["active_projects"]["value"] == 1
+
+    def test_the_line_length_comes_from_the_setting(self, tenant):
+        set_setting("dashboard.sparkline_days", 3)
+        assert len(board(tenant)["kpis"]["screened"]["series"]) == 3
+
+    def test_other_companies_are_not_counted(self, tenant):
+        theirs = Tenant(make_plan())
+        stamp(add(theirs, "x.pdf", 80), 0)
+        assert board(tenant)["kpis"]["screened"]["value"] == 0
 
 
 class TestRecommendations:
