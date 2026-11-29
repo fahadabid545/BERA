@@ -22,6 +22,7 @@ from core.jobs import logged_job
 from emailing.links import build_link
 from emailing.rendering import format_moment
 from emailing.service import send_email
+from notifications.service import prune_inbox
 from platform_settings.service import get_setting
 from privatefiles.errors import StorageUnavailable
 from projects.closing import remind_closing_projects
@@ -144,12 +145,13 @@ def forget_warnings(company_id):
 @logged_job
 def run_retention():
     """The daily job: deletes what is past each company's retention period, warns about what is
-    close, reminds owners of projects about to close, and clears old activity entries. Returns
-    how many CVs were deleted."""
+    close, reminds owners of projects about to close, and clears old activity entries and bell
+    notices. Returns how many CVs were deleted."""
     deleted = 0
     for company_id in Company.objects.values_list("pk", flat=True):
         deleted += purge_company(company_id)["cvs"]
         warn_company(company_id)
     remind_closing_projects()
     purge_expired_entries()
+    prune_inbox()
     return deleted

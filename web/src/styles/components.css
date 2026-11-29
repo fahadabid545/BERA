@@ -3003,3 +3003,21 @@ button.chart-mark.ui-card {
 .help-topics__card {
   font-weight: 700;
 }
+
+/* The bell's popup: one line for each notice. */
+.notice-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notice-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.notice-list__time {
+  color: var(--color-text-muted);
+}

@@ -1,12 +1,16 @@
 """Sending an email at most once per occasion, to the people who want it."""
 
+from datetime import timedelta
+
 from django.db import transaction
+from django.utils import timezone
 
 from core.errors import AppError
 from emailing.service import send_email
+from platform_settings.service import get_setting
 
 from .kinds import BY_NAME, KINDS
-from .models import NotificationChoice, NotificationSent
+from .models import InboxItem, NotificationChoice, NotificationSent
 
 
 def wants(user, kind_name):
@@ -37,6 +41,7 @@ def notify(company_id, kind_name, key, recipients, template, **values):
         for person in recipients:
             if wants(person, kind_name):
                 send_email(template, person.email, name=person.name, **values)
+                InboxItem.objects.create(company_id=company_id, user=person, kind=kind_name)
                 sent += 1
         return sent
 
@@ -67,3 +72,33 @@ def set_choice(user, kind_name, enabled):
         company_id=user.company_id, user=user, kind=kind_name, defaults={"enabled": enabled}
     )
     return choices_of(user)
+
+
+def inbox_of(user):
+    """The person's latest notices, newest first, and how many are unread."""
+    own = InboxItem.objects.filter(user=user)
+    return {
+        "refresh_seconds": get_setting("live_updates.max_delay_seconds"),
+        "unread": own.filter(read_at__isnull=True).count(),
+        "items": [
+            {
+                "id": str(item.pk),
+                "kind": item.kind,
+                "label": BY_NAME[item.kind].label,
+                "created_at": item.created_at.isoformat(),
+                "read": item.read_at is not None,
+            }
+            for item in own.order_by("-created_at", "-pk")[: get_setting("inbox.page_size")]
+            if item.kind in BY_NAME
+        ],
+    }
+
+
+def mark_inbox_read(user):
+    InboxItem.objects.filter(user=user, read_at__isnull=True).update(read_at=timezone.now())
+
+
+def prune_inbox():
+    """Deletes notices older than `inbox.keep_days`; run by the daily job."""
+    cutoff = timezone.now() - timedelta(days=get_setting("inbox.keep_days"))
+    return InboxItem.objects.filter(created_at__lt=cutoff).delete()[0]

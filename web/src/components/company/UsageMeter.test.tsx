@@ -18,7 +18,11 @@ const SUMMARY: PlanAndUsage = {
 };
 
 function stubServer(summary: PlanAndUsage | (() => PlanAndUsage) = SUMMARY, status = 200) {
-  const fetchMock = vi.fn(async () => {
+  const fetchMock = vi.fn(async (path: string) => {
+    // The bell beside the meter reads its own notices; these tests are about the meter.
+    if (path === "/api/company/inbox/") {
+      return new Response(JSON.stringify({ refresh_seconds: 60, unread: 0, items: [] }));
+    }
     const body = typeof summary === "function" ? summary() : summary;
     return new Response(
       JSON.stringify(status === 200 ? body : { error: { code: "x", message: "x" } }),
@@ -173,6 +177,6 @@ describe("who sees it", () => {
     const fetchMock = stubServer();
     render(<CompanyTopBar companyName="Fake Co" userName="Fake Member" role="member" />);
     expect(screen.queryByRole("button", { name: /CVs/ })).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/company/usage/", expect.anything());
   });
 });

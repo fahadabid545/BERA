@@ -30,3 +30,16 @@ class NotificationSent(CompanyOwnedModel):
                 fields=["company", "kind", "key"], name="one_notification_per_occasion"
             ),
         ]
+
+
+class InboxItem(CompanyOwnedModel):
+    """One notice in a person's own bell: the kind of occasion and when it happened. It holds no
+    text of its own (the kind's label is the words), so it carries no personal data."""
+
+    user = models.ForeignKey("companies.CompanyUser", on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "-created_at"])]

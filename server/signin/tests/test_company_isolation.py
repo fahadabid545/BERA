@@ -62,6 +62,7 @@ KINDS_NAMED_IN_THE_TICKET = {
 # ProjectMember: cvs/tests/test_project_access_views.py (a person of another company is refused).
 # UsagePeriod, UsageCounter, CvUsage: usage/tests/test_usage_counting.py (kept apart per company).
 # NotificationChoice, NotificationSent: notifications/tests/test_notifications.py (TestChoices).
+# InboxItem: notifications/tests/test_inbox.py (TestOnlyYourOwn).
 # PaymentEvent: plans/tests/test_payment_events.py (TestAnotherCompany).
 # CheckoutAttempt: plans/tests/test_checkout.py (TestAnotherCompany).
 # BillingDetails, Invoice: plans/tests/test_invoices.py (TestBillingDetails, TestDownloading).
@@ -97,6 +98,7 @@ REAL_MODELS_WITH_ISOLATION_TESTS: set[str] = {
     "CvUsage",
     "NotificationChoice",
     "NotificationSent",
+    "InboxItem",
     "Project",
     "Requirement",
     "ProjectScoringSettings",

@@ -158,6 +158,8 @@ EXPECTED_DEFAULTS = {
     "candidates.key_prefix": "BE",
     "projects.key_prefix": "PR",
     "signin.google_timeout_seconds": 10,
+    "inbox.page_size": 20,
+    "inbox.keep_days": 30,
     "candidates.board_column_size": 25,
     "candidates.bulk_max": 200,
     "notes.max_length": 2000,
