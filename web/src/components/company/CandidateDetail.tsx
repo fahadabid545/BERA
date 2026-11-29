@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { deleteJson, getJson, patchJson, postJson, type ApiError } from "@/lib/api";
 
+import { CandidateCv } from "./CandidateCv";
 import { STAGES, stageLabel } from "./stages";
 
 type Note = {
@@ -285,19 +286,7 @@ export function CandidateDetail({
     {
       value: "cv",
       label: "CV",
-      content: (
-        <Card aria-label="Original CV">
-          <h2>Original CV</h2>
-          <div className="page-actions">
-            <a className="ui-button ui-button--secondary" href={`${base}cv/?download=1`}>
-              Download CV
-            </a>
-          </div>
-          {detail.cv.can_preview && (
-            <iframe className="cv-preview" title="CV preview" src={`${base}cv/`} />
-          )}
-        </Card>
-      ),
+      content: <CandidateCv base={base} canPreview={detail.cv.can_preview} />,
     },
     {
       value: "notes",

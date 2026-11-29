@@ -17,6 +17,7 @@ from .candidate_deletion import delete_candidate
 from .charts import company_charts, project_charts
 from .company_candidates import candidates_page
 from .comparison import matrix, side_by_side
+from .cv_highlights import highlighted
 from .dashboard import dashboard, report_csv
 from .dashboard import detail as dashboard_detail
 from .dashboard import report as dashboard_report
@@ -209,6 +210,27 @@ class CandidateCvFile(CandidateDataView):
         response = cv_file_response(candidate.cv_file, download=download)
         if download:  # showing a PDF in the page is not a download
             log_download(request.user, candidate.project_id, "cv", 1)
+        return response
+
+
+class CandidateCvHighlights(CandidateDataView):
+    """The candidate's CV as text with the evidence quotes marked."""
+
+    queryset = Candidate.objects.select_related("cv_file")
+    lookup_url_kwarg = "candidate_id"
+
+    def permitted_roles(self):
+        return roles_allowed("cv.download")
+
+    def get_throttles(self):
+        return [throttle() for throttle in limited(DownloadThrottle)]
+
+    def get(self, request, id, candidate_id):
+        candidate = self.get_object()
+        if str(candidate.project_id) != str(id):
+            raise Http404
+        response = Response(highlighted(candidate))
+        response["Cache-Control"] = "private, no-store"
         return response
 
 

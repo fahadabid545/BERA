@@ -28,6 +28,10 @@ urlpatterns = [
     ),
     path("<str:id>/candidates/<str:candidate_id>/cv/", views.CandidateCvFile.as_view()),
     path(
+        "<str:id>/candidates/<str:candidate_id>/cv-text/",
+        views.CandidateCvHighlights.as_view(),
+    ),
+    path(
         "<str:id>/candidates/<str:candidate_id>/recommendation/",
         views.CandidateRecommendation.as_view(),
     ),
