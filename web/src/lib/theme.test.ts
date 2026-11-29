@@ -20,17 +20,18 @@ const brokenStorage = {
 };
 
 describe("theme", () => {
-  it("is light unless dark was saved", () => {
-    expect(readStoredTheme(storageWith(null))).toBe("light");
+  it("is dark unless light was saved", () => {
+    expect(readStoredTheme(storageWith(null))).toBe("dark");
+    expect(readStoredTheme(storageWith("light"))).toBe("light");
     expect(readStoredTheme(storageWith("dark"))).toBe("dark");
   });
 
-  it.each(["", "DARK", "blue", "undefined"])("treats the saved value %j as light", (value) => {
-    expect(parseTheme(value)).toBe("light");
+  it.each(["", "LIGHT", "blue", "undefined"])("treats the saved value %j as dark", (value) => {
+    expect(parseTheme(value)).toBe("dark");
   });
 
-  it("falls back to light when storage is blocked", () => {
-    expect(readStoredTheme(brokenStorage)).toBe("light");
+  it("falls back to dark when storage is blocked", () => {
+    expect(readStoredTheme(brokenStorage)).toBe("dark");
   });
 
   it("does not fail when the choice cannot be saved", () => {
@@ -50,12 +51,16 @@ describe("theme", () => {
   });
 
   it("has a start-up script that applies the saved theme before first paint", () => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    window.localStorage.setItem(THEME_STORAGE_KEY, "light");
     new Function(themeInitScript)();
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("light");
 
     window.localStorage.setItem(THEME_STORAGE_KEY, "nonsense");
     new Function(themeInitScript)();
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    window.localStorage.clear();
+    new Function(themeInitScript)();
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });

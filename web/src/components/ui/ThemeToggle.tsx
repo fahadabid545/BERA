@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-import { applyTheme, readStoredTheme, storeTheme, type Theme } from "@/lib/theme";
+import { applyTheme, DEFAULT_THEME, readStoredTheme, storeTheme, type Theme } from "@/lib/theme";
 
 /** Light/dark switch. The choice is remembered in this browser. */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>(DEFAULT_THEME);
 
   useEffect(() => setTheme(readStoredTheme()), []);
 

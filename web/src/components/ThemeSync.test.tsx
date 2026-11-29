@@ -11,17 +11,17 @@ afterEach(() => {
 });
 
 describe("ThemeSync", () => {
-  it("puts the saved dark theme back on the page when it mounts", () => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+  it("puts the saved light theme back on the page when it mounts", () => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, "light");
     expect(document.documentElement.dataset.theme).toBeUndefined();
 
     render(<ThemeSync />);
 
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 
-  it("uses light when nothing is saved", () => {
+  it("uses dark when nothing is saved", () => {
     render(<ThemeSync />);
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });

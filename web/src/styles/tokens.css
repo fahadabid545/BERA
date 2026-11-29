@@ -59,6 +59,9 @@
   --color-tint-sky: #cfe8ff;
   --color-tint-pink: #ffd9e6;
   --color-card-shade: #14451d;
+  --color-card-outline: #0d100c;
+  --color-card-bar: #0d100c;
+  --color-card-glow: rgb(255 255 255 / 0.4);
   --shadow-raised: 0 10px 28px rgb(13 16 12 / 0.16), 0 2px 6px rgb(13 16 12 / 0.1);
   --shadow: 0 1px 2px rgb(13 16 12 / 0.08), 0 4px 12px rgb(13 16 12 / 0.06);
 }
@@ -119,6 +122,9 @@
   --color-tint-sky: #14283a;
   --color-tint-pink: #3a1c28;
   --color-card-shade: #04140a;
+  --color-card-outline: #858d82;
+  --color-card-bar: #000000;
+  --color-card-glow: rgb(255 255 255 / 0.04);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 12px 32px rgb(0 0 0 / 0.7);
 }
 
@@ -196,6 +202,9 @@
   --color-on-ink: #f3f4ec;
   --color-on-ink-muted: #aab59c;
   --color-card-shade: #14451d;
+  --color-card-outline: #0d100c;
+  --color-card-bar: #0d100c;
+  --color-card-glow: rgb(255 255 255 / 0.4);
   --color-shade: #1f5f0c;
   --color-shade-soft: #aab59c;
   --shadow: 6px 6px 0 var(--color-text);

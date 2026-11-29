@@ -2702,7 +2702,7 @@ button.chart-mark.ui-card {
   gap: var(--space-5);
   align-items: center;
   padding: var(--space-5) var(--space-6) calc(var(--space-5) + var(--space-2));
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--color-card-outline);
   border-radius: var(--radius-card);
   animation: project-card-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--position, 0) * 80ms);
@@ -2756,7 +2756,7 @@ button.chart-mark.ui-card {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-4);
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--color-card-outline);
   border-radius: var(--radius-large);
   background: var(--color-surface);
   box-shadow: 3px 3px 0 var(--color-card-shade);
@@ -2788,7 +2788,7 @@ button.chart-mark.ui-card {
   height: 0.5rem;
   margin-top: var(--space-2);
   overflow: hidden;
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--color-card-outline);
   border-radius: var(--radius-pill);
   background: var(--color-surface-muted);
 }
@@ -2807,7 +2807,7 @@ button.chart-mark.ui-card {
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--color-card-outline);
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-text);
@@ -2828,7 +2828,7 @@ button.chart-mark.ui-card {
   position: absolute;
   inset: auto 0 0;
   height: 0.5rem;
-  background: var(--color-text);
+  background: var(--color-card-bar);
   border-radius: 0 0 calc(var(--radius-card) - 2px) calc(var(--radius-card) - 2px);
   transform-origin: left;
   animation: project-card-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both;
@@ -2849,7 +2849,7 @@ button.chart-mark.ui-card {
   min-width: 12rem;
   margin: 0;
   padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--color-card-outline);
   border-radius: var(--radius);
   background: var(--color-surface);
   box-shadow: 4px 4px 0 var(--color-card-shade);

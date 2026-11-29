@@ -44,7 +44,7 @@
   {
     "name": "bera-theme",
     "storage": "localStorage",
-    "purpose": "Remembers the light or dark theme the visitor chose. Stays in the browser and is never sent to the server.",
+    "purpose": "Remembers the light or dark theme the visitor chose; dark is used until they choose. Stays in the browser and is never sent to the server.",
     "essential": true,
     "set_by": "our code"
   },

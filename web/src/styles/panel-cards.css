@@ -29,7 +29,7 @@
 /* Project cards: a gradient of the pastel, and the hard shadow on hover only. */
 .project-card[data-tint] {
   background:
-    radial-gradient(90% 140% at 0% 0%, rgb(255 255 255 / 0.4), transparent 60%),
+    radial-gradient(90% 140% at 0% 0%, var(--color-card-glow), transparent 60%),
     linear-gradient(135deg, var(--tint), color-mix(in srgb, var(--tint) 55%, var(--color-surface)));
   transition:
     transform var(--transition),

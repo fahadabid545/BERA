@@ -265,22 +265,23 @@ describe("Tooltip", () => {
 });
 
 describe("ThemeToggle", () => {
-  it("starts light, switches to dark and remembers the choice", async () => {
+  it("starts dark, switches to light and remembers the choice", async () => {
+    window.localStorage.clear();
     render(<ThemeToggle />);
     const toggle = screen.getByRole("switch", { name: "Dark mode" });
-    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
 
     await userEvent.click(toggle);
 
-    expect(toggle.getAttribute("aria-checked")).toBe("true");
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
   });
 
-  it("shows dark when dark was remembered", () => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+  it("shows light when light was remembered", () => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, "light");
     render(<ThemeToggle />);
-    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
   });
 });
 

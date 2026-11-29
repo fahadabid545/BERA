@@ -1,11 +1,11 @@
 export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "bera-theme";
-export const DEFAULT_THEME: Theme = "light";
+export const DEFAULT_THEME: Theme = "dark";
 
-/** Anything other than a saved "dark" means light, so a bad value never breaks the page. */
+/** Anything other than a saved "light" means the default (dark), so a bad value never breaks the page. */
 export function parseTheme(value: unknown): Theme {
-  return value === "dark" ? "dark" : DEFAULT_THEME;
+  return value === "light" ? "light" : DEFAULT_THEME;
 }
 
 /** Storage can be blocked or throw (private windows, blocked cookies); never let that matter. */
@@ -29,5 +29,5 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
   root.dataset.theme = theme;
 }
 
-/** Runs before the first paint so a saved dark choice never flashes light. */
-export const themeInitScript = `try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});document.documentElement.dataset.theme=t==="dark"?"dark":"${DEFAULT_THEME}"}catch(e){document.documentElement.dataset.theme="${DEFAULT_THEME}"}`;
+/** Runs before the first paint so the chosen theme never flashes the other one. */
+export const themeInitScript = `try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});document.documentElement.dataset.theme=t==="light"?"light":"${DEFAULT_THEME}"}catch(e){document.documentElement.dataset.theme="${DEFAULT_THEME}"}`;

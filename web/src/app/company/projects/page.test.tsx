@@ -16,12 +16,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("projects page", () => {
-  it("shows the list controls and a New project button", async () => {
+  it("shows the list controls and leaves the New project button to the top bar", async () => {
     render(<ProjectsPage />);
     expect((screen.getByLabelText("Search") as HTMLInputElement).type).toBe("search");
-    expect(screen.getByRole("link", { name: "New project" }).getAttribute("href")).toBe(
-      "/company/projects/new",
-    );
+    expect(screen.queryByRole("link", { name: "New project" })).toBeNull();
     await screen.findByText("No projects found.");
   });
 });
