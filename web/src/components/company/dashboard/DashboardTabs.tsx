@@ -6,8 +6,6 @@ import { CompanyDashboard } from "./CompanyDashboard";
 
 export const DASHBOARD_TABS = [
   { value: "overview", label: "Overview" },
-  { value: "projects", label: "Projects" },
-  { value: "candidates", label: "Candidates" },
   { value: "usage", label: "Usage" },
 ] as const;
 

@@ -31,14 +31,9 @@ const selectedTab = () =>
   screen.getAllByRole("tab").find((tab) => tab.getAttribute("aria-selected") === "true");
 
 describe("DashboardTabs", () => {
-  it("shows the four tabs with Overview chosen first", () => {
+  it("shows the two tabs with Overview chosen first", () => {
     render(<DashboardTabs />);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "Overview",
-      "Projects",
-      "Candidates",
-      "Usage",
-    ]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Usage"]);
     expect(selectedTab()?.textContent).toBe("Overview");
   });
 
@@ -56,8 +51,8 @@ describe("DashboardTabs", () => {
 
   it("puts the chosen tab into the address", async () => {
     render(<DashboardTabs />);
-    await userEvent.click(screen.getByRole("tab", { name: "Candidates" }));
-    expect(replace).toHaveBeenCalledWith("/company?tab=candidates", { scroll: false });
+    await userEvent.click(screen.getByRole("tab", { name: "Usage" }));
+    expect(replace).toHaveBeenCalledWith("/company?tab=usage", { scroll: false });
   });
 
   it("shows the dashboard's numbers on Overview and other content on the other tabs", async () => {

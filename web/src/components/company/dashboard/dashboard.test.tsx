@@ -400,21 +400,18 @@ const show = (tab: DashboardSection = "overview") =>
 const asked = () => String(fetchMock.mock.calls.at(-1)?.[0]);
 
 describe("CompanyDashboard", () => {
-  it("has four tabs and shows only the chosen one", async () => {
+  it("has two tabs and shows only the chosen one", async () => {
     route(data());
     const user = userEvent.setup();
     show("overview");
     expect((await screen.findAllByRole("tab")).map((tab) => tab.textContent)).toEqual([
       "Overview",
-      "Projects",
-      "Candidates",
       "Usage",
     ]);
-    for (const other of ["Top candidates", "Projects overview", "Funnel"]) {
-      expect(screen.queryByRole("heading", { name: other })).toBeNull();
-    }
-    await user.click(screen.getByRole("tab", { name: "Candidates" }));
-    expect(onTab).toHaveBeenCalledWith("candidates");
+    expect(screen.getByRole("heading", { name: "Top candidates" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Projects overview" })).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "Usage" }));
+    expect(onTab).toHaveBeenCalledWith("usage");
   });
 
   it("offers today, this week, this month, 3 months and 6 months", async () => {
@@ -491,6 +488,7 @@ describe("CompanyDashboard", () => {
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.includes("/candidates/stage/")) return json({});
       if (url.includes("/dashboard/detail/")) return json({ total: 1, items: [row] });
+      if (url.includes("/api/company/charts/")) return json(charts);
       return json(data());
     });
     const user = userEvent.setup();
@@ -525,7 +523,9 @@ describe("CompanyDashboard", () => {
       stage: "new",
     };
     fetchMock.mockImplementation(async (url: string) =>
-      url.includes("/dashboard/detail/") ? json({ total: 1, items: [row] }) : json(data()),
+      url.includes("/dashboard/detail/")
+        ? json({ total: 1, items: [row] })
+        : json(url.includes("/api/company/charts/") ? charts : data()),
     );
     const user = userEvent.setup();
     show("overview");
@@ -540,7 +540,7 @@ describe("CompanyDashboard", () => {
 
   it("Projects shows how the projects stand and how much is scored", async () => {
     route(data());
-    show("projects");
+    show("overview");
     for (const title of ["Projects overview", "Screening progress"]) {
       expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
     }
@@ -549,7 +549,7 @@ describe("CompanyDashboard", () => {
 
   it("Candidates shows the top ten with project, AI score and ATS score", async () => {
     route(data());
-    show("candidates");
+    show("overview");
     const table = await screen.findByRole("region", { name: "Top candidates" });
     expect(within(table).getByRole("link", { name: "A. H." }).getAttribute("href")).toBe(
       "/company/projects/p1/candidates/c1",
@@ -564,7 +564,7 @@ describe("CompanyDashboard", () => {
 
   it("Candidates also shows the split by recommendation, the funnel and the grades", async () => {
     route(data());
-    show("candidates");
+    show("overview");
     for (const title of [
       "Top candidates",
       "CVs by recommendation",
@@ -650,7 +650,7 @@ describe("CompanyDashboard", () => {
 
   it("Projects also shows what needs attention, every project, the daily CVs and the averages", async () => {
     route(data());
-    show("projects");
+    show("overview");
     expect(await screen.findByRole("heading", { name: "Needs attention" })).toBeTruthy();
     expect(screen.getByText("2 CVs failed to process")).toBeTruthy();
     expect(screen.getByText("48 of 50 CVs held, nearly full")).toBeTruthy();
@@ -672,37 +672,31 @@ describe("CompanyDashboard", () => {
 
   it("Projects says so when nothing needs attention", async () => {
     route(data({ attention: [], project_rows: [] }));
-    show("projects");
+    show("overview");
     expect(await screen.findByText("Nothing needs attention.")).toBeTruthy();
     expect(screen.getAllByText("No projects yet.").length).toBe(2);
   });
 
-  it("Candidates shows the flag split and the most missed requirements", async () => {
+  it("Overview shows the most missed requirements", async () => {
     route(data());
     const user = userEvent.setup();
-    show("candidates");
-    expect(await screen.findByRole("heading", { name: "Candidates by flag" })).toBeTruthy();
-    const missed = screen.getByRole("region", { name: "Most missed requirements" });
+    show("overview");
+    const missed = await screen.findByRole("region", { name: "Most missed requirements" });
     expect(within(missed).getByText("5+ years of Python")).toBeTruthy();
     expect(within(missed).getByText("Must-have")).toBeTruthy();
     expect(within(missed).getByText("7 of 10")).toBeTruthy();
-    const split = screen.getByRole("heading", { name: "Candidates by flag" }).closest("section")!;
-    await user.click(within(split).getByRole("button", { name: /Interviewed/ }));
-    await vi.waitFor(() =>
-      expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain("kind=flag&key=interviewed"),
-    );
   });
 
   it("Candidates says so when no requirement is missing", async () => {
     route(data({ missed_requirements: [] }));
-    show("candidates");
+    show("overview");
     expect(await screen.findByText("No requirement is missing yet.")).toBeTruthy();
   });
 
   it("opens a part of a donut and the gauge (Projects)", async () => {
     route(data());
     const user = userEvent.setup();
-    show("projects");
+    show("overview");
     await screen.findByRole("heading", { name: "Projects overview" });
     await user.click(screen.getByRole("button", { name: /Not started/ }));
     await vi.waitFor(() => expect(asked()).toContain("kind=project_status&key=not_started"));
@@ -714,7 +708,7 @@ describe("CompanyDashboard", () => {
   it("opens a recommendation, a funnel step and a grade (Candidates)", async () => {
     route(data());
     const user = userEvent.setup();
-    show("candidates");
+    show("overview");
     await screen.findByRole("heading", { name: "Score distribution" });
     await user.click(screen.getByRole("button", { name: /Possible/ }));
     await vi.waitFor(() => expect(asked()).toContain("kind=recommendation&key=possible"));
@@ -755,10 +749,10 @@ describe("CompanyDashboard", () => {
     const { container } = show("overview");
     expect(await screen.findByRole("button", { name: "Selected: 0" })).toBeTruthy();
     cleanup();
-    const projects = show("projects");
+    const projects = show("overview");
     expect(await screen.findByText("No CVs")).toBeTruthy();
     projects.unmount();
-    const candidates = show("candidates");
+    const candidates = show("overview");
     expect(await screen.findByText("No scored candidates yet.")).toBeTruthy();
     expect(container.innerHTML).not.toContain("NaN");
     candidates.unmount();
@@ -770,7 +764,7 @@ describe("CompanyDashboard", () => {
     );
     show("overview");
     expect((await screen.findByRole("alert")).textContent).toBe("Not found.");
-    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
   });
 });
 

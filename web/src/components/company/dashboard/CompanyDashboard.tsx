@@ -34,14 +34,6 @@ const PERIOD_NAMES: Record<number, string> = {
   90: "3 months",
   180: "6 months",
 };
-const FLAG_COLOURS: Record<string, string> = {
-  new: "grey",
-  shortlisted: "blue",
-  interviewed: "violet",
-  on_hold: "amber",
-  selected: "green",
-  rejected: "coral",
-};
 const RECOMMENDATIONS = [
   { key: "strong_match", label: "Strong match", colour: "green" },
   { key: "possible", label: "Possible", colour: "blue" },
@@ -143,36 +135,17 @@ function CandidatesSection({
           />
         </Card>
       </div>
-      <div className="dashboard__row">
-        <Card className="ui-card">
-          <div className="chart-card__header">
-            <h2>Candidates by flag</h2>
-          </div>
-          <Donut
-            total={data.flag_split.reduce((sum, item) => sum + item.count, 0)}
-            centreLabel="candidates"
-            noun="candidates"
-            parts={data.flag_split.map((item) => ({
-              key: item.flag,
-              label: stageLabel(item.flag),
-              count: item.count,
-              colour: FLAG_COLOURS[item.flag] ?? "grey",
-            }))}
-            onOpen={(key) => open("flag", key, stageLabel(key))}
-          />
-        </Card>
-      </div>
       <MissedRequirements items={data.missed_requirements} />
       <CompanyCharts show={["funnel", "distribution"]} onOpen={onDetail} />
     </div>
   );
 }
 
-const SECTIONS = ["overview", "projects", "candidates", "usage"] as const;
+const SECTIONS = ["overview", "usage"] as const;
 export type DashboardSection = (typeof SECTIONS)[number];
 
-/** The company dashboard, one tab for each question: how the period went, how the projects
- * stand, who the best candidates are, how much is used, what just happened. The period, the
+/** The company dashboard, two tabs: the overview (how the period went, how the projects stand, who the best
+ * candidates are) and how much is used. The period, the
  * export and the popups behind every card are shared by all the tabs. Everything refreshes by
  * itself and every card and mark can be hovered for details or clicked for the list behind it. */
 export function CompanyDashboard({
@@ -254,21 +227,9 @@ export function CompanyDashboard({
                     onOpen={(stage) => open("flag", stage, stageLabel(stage))}
                   />
                 </Card>
+                <ProjectsSection data={data} open={open} />
+                <CandidatesSection data={data} open={open} onDetail={setDetail} />
               </div>
-            ) : (
-              unavailable
-            ),
-          },
-          {
-            value: "projects",
-            label: "Projects",
-            content: data ? <ProjectsSection data={data} open={open} /> : unavailable,
-          },
-          {
-            value: "candidates",
-            label: "Candidates",
-            content: data ? (
-              <CandidatesSection data={data} open={open} onDetail={setDetail} />
             ) : (
               unavailable
             ),
