@@ -161,6 +161,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("the page frame", () => {
+  it("has one heading above the side-by-side view and the matrix alike", async () => {
+    search = "ids=k1,k2";
+    serve(side);
+    render(<CandidateComparison projectId="p1" />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Compare candidates" }),
+    ).toBeTruthy();
+    cleanup();
+    search = "";
+    serve(matrix([matrixRow("k1")]));
+    render(<CandidateComparison projectId="p1" />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Compare candidates" }),
+    ).toBeTruthy();
+  });
+});
+
 describe("side by side", () => {
   it("asks for the chosen candidates, and for the frontier only when its tab is open", async () => {
     search = "ids=k1,k2";
@@ -303,6 +321,16 @@ describe("side by side", () => {
     expect(within(table).getAllByText("Outdated")).toHaveLength(2);
   });
 
+  it("keeps the row names in view and shows a score badge in each candidate's header", async () => {
+    search = "ids=k1,k2&view=evidence";
+    serve(side);
+    render(<CandidateComparison projectId="p1" />);
+    const table = await screen.findByRole("region", { name: "Side by side" });
+    expect(table.className).toContain("ui-table-wrap--sticky-first");
+    const header = within(table).getAllByRole("columnheader")[1];
+    expect(header.querySelector(".ui-score")?.textContent).toContain("90.0");
+  });
+
   it("explains a word on hover", async () => {
     search = "ids=k1,k2&view=evidence";
     serve(side);
@@ -333,6 +361,16 @@ describe("pareto frontier", () => {
   beforeEach(() => {
     search = "ids=k1,k2&view=frontier";
   });
+  it("lists the frontier candidates beside the chart, each a link with both scores", async () => {
+    serve(side);
+    render(<CandidateComparison projectId="p1" />);
+    const list = await screen.findByRole("list", { name: "Frontier candidates" });
+    const links = within(list).getAllByRole("link");
+    expect(links.length).toBeGreaterThan(0);
+    expect(links[0].getAttribute("href")).toBe("/company/projects/p1/candidates/k1");
+    expect(list.textContent).toMatch(/AI score \d/);
+  });
+
   it("places every candidate as a link, marks the frontier and the chosen ones", async () => {
     serve(side);
     const { container } = render(<CandidateComparison projectId="p1" />);

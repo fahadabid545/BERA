@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { ChartCard } from "@/components/charts/ChartCard";
-import { Table, Tabs, Tag, TextLink } from "@/components/ui";
+import { ScoreBadge, Table, Tabs, Tag, TextLink } from "@/components/ui";
 import { getJson, type ApiError } from "@/lib/api";
 import { useTabParam } from "@/lib/useTabParam";
 
@@ -105,7 +105,7 @@ export function SideBySide({ projectId, ids }: { projectId: string; ids: string 
             value: "evidence",
             label: "Evidence",
             content: (
-              <Table label="Side by side">
+              <Table label="Side by side" stickyFirst>
                 <thead>
                   <tr>
                     <th scope="col">Candidate</th>
@@ -115,6 +115,7 @@ export function SideBySide({ projectId, ids }: { projectId: string; ids: string 
                           {item.file_name}
                         </TextLink>
                         {item.name && <div>{item.name}</div>}
+                        <ScoreBadge score={item.score} grade={item.grade} />
                       </th>
                     ))}
                   </tr>

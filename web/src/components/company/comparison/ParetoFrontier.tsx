@@ -122,94 +122,111 @@ export function ParetoFrontier({
         <p role="status">No candidates to place yet.</p>
       ) : (
         <>
-          <div className="pareto">
-            <ul className="pareto__scale pareto__scale--y" aria-hidden="true">
-              {ticks([yLow, yHigh]).map((tick) => (
-                <li key={tick} style={{ top: `${top(tick)}%` }}>
-                  {tick}
-                </li>
-              ))}
-            </ul>
-            <div className="pareto__plot">
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <div className="pareto-layout">
+            <div className="pareto">
+              <ul className="pareto__scale pareto__scale--y" aria-hidden="true">
                 {ticks([yLow, yHigh]).map((tick) => (
-                  <line
-                    key={`y${tick}`}
-                    className="pareto__grid"
-                    x1={0}
-                    x2={100}
-                    y1={top(tick)}
-                    y2={top(tick)}
-                  />
+                  <li key={tick} style={{ top: `${top(tick)}%` }}>
+                    {tick}
+                  </li>
                 ))}
-                {ticks([xLow, xHigh]).map((tick) => (
-                  <line
-                    key={`x${tick}`}
-                    className="pareto__grid"
-                    y1={0}
-                    y2={100}
-                    x1={left(tick)}
-                    x2={left(tick)}
-                  />
-                ))}
-                {line.length > 1 && (
-                  <>
-                    <polygon
-                      className="pareto__area"
-                      points={`${line[0].split(",")[0]},100 ${line.join(" ")} ${line[line.length - 1].split(",")[0]},100`}
+              </ul>
+              <div className="pareto__plot">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  {ticks([yLow, yHigh]).map((tick) => (
+                    <line
+                      key={`y${tick}`}
+                      className="pareto__grid"
+                      x1={0}
+                      x2={100}
+                      y1={top(tick)}
+                      y2={top(tick)}
                     />
-                    <polyline className="pareto__line" points={line.join(" ")} />
-                  </>
-                )}
-              </svg>
-              {body.points.map((point) => {
-                const frontier = onFrontier.has(point.id);
-                const colour = chosen[point.id];
-                const beater = point.beaten_by ? byId.get(point.beaten_by) : null;
-                const label = displayName(point);
-                return (
-                  <Tooltip
-                    key={point.id}
-                    content={
-                      <TipLines
-                        title={label}
-                        lines={[
-                          `${names.y} ${point.y}`,
-                          `${names.x} ${point.x}`,
-                          frontier
-                            ? "On the frontier"
-                            : beater
-                              ? `Beaten on both scores by ${displayName(beater)}`
-                              : "Beaten on both scores",
-                        ]}
+                  ))}
+                  {ticks([xLow, xHigh]).map((tick) => (
+                    <line
+                      key={`x${tick}`}
+                      className="pareto__grid"
+                      y1={0}
+                      y2={100}
+                      x1={left(tick)}
+                      x2={left(tick)}
+                    />
+                  ))}
+                  {line.length > 1 && (
+                    <>
+                      <polygon
+                        className="pareto__area"
+                        points={`${line[0].split(",")[0]},100 ${line.join(" ")} ${line[line.length - 1].split(",")[0]},100`}
                       />
-                    }
-                  >
-                    <Link
-                      href={`/company/projects/${projectId}/candidates/${point.id}`}
-                      className={`pareto__point${frontier ? " pareto__point--frontier" : ""}${
-                        colour ? ` pareto__point--${colour}` : ""
-                      }`}
-                      style={{ left: `${left(point.x)}%`, top: `${top(point.y)}%` }}
-                      aria-label={`${label}, ${names.y} ${point.y}, ${names.x} ${point.x}${
-                        frontier ? ", on the frontier" : ""
-                      }`}
+                      <polyline className="pareto__line" points={line.join(" ")} />
+                    </>
+                  )}
+                </svg>
+                {body.points.map((point) => {
+                  const frontier = onFrontier.has(point.id);
+                  const colour = chosen[point.id];
+                  const beater = point.beaten_by ? byId.get(point.beaten_by) : null;
+                  const label = displayName(point);
+                  return (
+                    <Tooltip
+                      key={point.id}
+                      content={
+                        <TipLines
+                          title={label}
+                          lines={[
+                            `${names.y} ${point.y}`,
+                            `${names.x} ${point.x}`,
+                            frontier
+                              ? "On the frontier"
+                              : beater
+                                ? `Beaten on both scores by ${displayName(beater)}`
+                                : "Beaten on both scores",
+                          ]}
+                        />
+                      }
                     >
-                      {(frontier || colour) && <span className="pareto__label">{label}</span>}
-                    </Link>
-                  </Tooltip>
-                );
-              })}
+                      <Link
+                        href={`/company/projects/${projectId}/candidates/${point.id}`}
+                        className={`pareto__point${frontier ? " pareto__point--frontier" : ""}${
+                          colour ? ` pareto__point--${colour}` : ""
+                        }`}
+                        style={{ left: `${left(point.x)}%`, top: `${top(point.y)}%` }}
+                        aria-label={`${label}, ${names.y} ${point.y}, ${names.x} ${point.x}${
+                          frontier ? ", on the frontier" : ""
+                        }`}
+                      >
+                        {(frontier || colour) && <span className="pareto__label">{label}</span>}
+                      </Link>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+              <ul className="pareto__scale pareto__scale--x" aria-hidden="true">
+                {ticks([xLow, xHigh]).map((tick) => (
+                  <li key={tick} style={{ left: `${left(tick)}%` }}>
+                    {tick}
+                  </li>
+                ))}
+              </ul>
+              <p className="pareto__axis pareto__axis--y">{names.y}</p>
+              <p className="pareto__axis pareto__axis--x">{names.x}</p>
             </div>
-            <ul className="pareto__scale pareto__scale--x" aria-hidden="true">
-              {ticks([xLow, xHigh]).map((tick) => (
-                <li key={tick} style={{ left: `${left(tick)}%` }}>
-                  {tick}
-                </li>
-              ))}
-            </ul>
-            <p className="pareto__axis pareto__axis--y">{names.y}</p>
-            <p className="pareto__axis pareto__axis--x">{names.x}</p>
+            <ol className="pareto__list" aria-label="Frontier candidates">
+              {body.frontier
+                .map((id) => byId.get(id))
+                .filter((point): point is Point => Boolean(point))
+                .map((point) => (
+                  <li key={point.id}>
+                    <Link href={`/company/projects/${projectId}/candidates/${point.id}`}>
+                      {displayName(point)}
+                    </Link>
+                    <span>
+                      {names.y} {point.y}, {names.x} {point.x}
+                    </span>
+                  </li>
+                ))}
+            </ol>
           </div>
           <ul className="pareto__legend">
             <li>

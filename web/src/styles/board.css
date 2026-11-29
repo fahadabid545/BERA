@@ -115,3 +115,31 @@
   max-height: 50vh;
   overflow-y: auto;
 }
+
+/* Side by side: the header row and the row names stay in view while the candidates scroll. */
+.ui-table-wrap--sticky-first {
+  max-height: var(--table-max-height);
+  overflow: auto;
+}
+.ui-table-wrap--sticky-first .ui-table {
+  width: max-content;
+  min-width: 100%;
+}
+.ui-table-wrap--sticky-first th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-surface-muted);
+}
+.ui-table-wrap--sticky-first :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: var(--matrix-candidate-width);
+  background: var(--color-surface-muted);
+  box-shadow: 1px 0 0 var(--color-border);
+}
+.ui-table-wrap--sticky-first tbody th {
+  top: auto;
+  z-index: 1;
+}

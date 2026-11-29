@@ -16,9 +16,14 @@ export function CandidateComparison({ projectId }: { projectId: string }) {
     const value = searchParams.get(key);
     if (value) filters.set(key, value);
   }
-  return ids ? (
-    <SideBySide projectId={projectId} ids={ids} />
-  ) : (
-    <Matrix projectId={projectId} filterQuery={filters.toString()} />
+  return (
+    <div className="page-stack">
+      <h1>Compare candidates</h1>
+      {ids ? (
+        <SideBySide projectId={projectId} ids={ids} />
+      ) : (
+        <Matrix projectId={projectId} filterQuery={filters.toString()} />
+      )}
+    </div>
   );
 }
