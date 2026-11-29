@@ -31,6 +31,7 @@ rule can be checked automatically.
 ## T25: Overview layout, toolbars, buttons, pagination, selection
 
 **Overview tab**
+
 - Rearrange the cards (Funnel, Score distribution, Ranking, Requirement coverage) into one grid
   that fits a normal desktop screen without scrolling: 2 columns by 2 rows at wide screens,
   1 column on a phone. Requirement coverage becomes a compact card (internal scroll if many
@@ -38,6 +39,7 @@ rule can be checked automatically.
 - Cards of equal height per row; headings smaller than page headings.
 
 **Candidates tab**
+
 - One toolbar, left to right: `Filters` (secondary), then on the right `Share report`,
   `Shared links` (secondary), `Download` (secondary menu), `Upload CVs` (primary, the only
   filled button). All the same height, aligned on one centre line.
@@ -50,10 +52,12 @@ rule can be checked automatically.
   text centred vertically; hidden when there is only one page.
 
 **Requirements tab (layout only in T25)**
+
 - Up / Down / Remove become compact icon-sized buttons of the same height as the fields, in one
   row with the fields, labels aligned. Weight stays a select.
 
 **Shared**
+
 - `.page-actions` gets `align-items: center` (and a `--end`/`--between` modifier); buttons never
   stretch. Add the rule to the design page and to the audit.
 - File input gets the shared field look (New project form and CV upload).
@@ -97,24 +101,24 @@ Approved by the owner: **JD file replace/download** and **Duplicate project**. T
 for 10 to 15 more; the list below is a proposal and nothing beyond the first two is built
 until each is approved.
 
-| # | Control | What it does | Server work |
-|---|---------|--------------|-------------|
-| 1 | JD file replace / download | Upload a new JD file (text replaced after a confirmation), download the original | small |
-| 2 | Duplicate project | New project with the same JD, requirements, scoring and factors, no CVs | small |
-| 3 | Re-read requirements from JD | See T27 | none (T27) |
-| 4 | Pause uploads | Stop accepting new CVs for this project without archiving it | small |
-| 5 | Close date | Date after which uploads stop, with a reminder email before | medium |
-| 6 | Auto-delete CVs after N days (per project) | Overrides the company retention for this project, never longer than the company's | medium |
-| 7 | Default stage for new candidates | Choose New or Shortlisted when a score is above the threshold | medium |
-| 8 | Auto-reject below a score | Moves candidates under a chosen score to Rejected (reversible, logged) | medium |
-| 9 | Notify me | Email when scoring finishes or a new Grade A arrives, per project | medium |
-| 10 | Who can see this project | Owner picks which team members may open it | large |
-| 11 | Hide contact details by default | Default for new shared reports and downloads | small |
-| 12 | Labels | Department, location, seniority tags to filter the project list | medium |
-| 13 | Re-score everything | Re-run scoring after a settings change (cost estimate popup) | exists, expose |
-| 14 | Export project | One download of requirements, scores and notes | medium |
-| 15 | Change project owner | Hand the project to another team member | small |
-| 16 | History | Who changed what and when (title, JD, weights, stage bulk moves) | medium |
+| #   | Control                                    | What it does                                                                      | Server work    |
+| --- | ------------------------------------------ | --------------------------------------------------------------------------------- | -------------- |
+| 1   | JD file replace / download                 | Upload a new JD file (text replaced after a confirmation), download the original  | small          |
+| 2   | Duplicate project                          | New project with the same JD, requirements, scoring and factors, no CVs           | small          |
+| 3   | Re-read requirements from JD               | See T27                                                                           | none (T27)     |
+| 4   | Pause uploads                              | Stop accepting new CVs for this project without archiving it                      | small          |
+| 5   | Close date                                 | Date after which uploads stop, with a reminder email before                       | medium         |
+| 6   | Auto-delete CVs after N days (per project) | Overrides the company retention for this project, never longer than the company's | medium         |
+| 7   | Default stage for new candidates           | Choose New or Shortlisted when a score is above the threshold                     | medium         |
+| 8   | Auto-reject below a score                  | Moves candidates under a chosen score to Rejected (reversible, logged)            | medium         |
+| 9   | Notify me                                  | Email when scoring finishes or a new Grade A arrives, per project                 | medium         |
+| 10  | Who can see this project                   | Owner picks which team members may open it                                        | large          |
+| 11  | Hide contact details by default            | Default for new shared reports and downloads                                      | small          |
+| 12  | Labels                                     | Department, location, seniority tags to filter the project list                   | medium         |
+| 13  | Re-score everything                        | Re-run scoring after a settings change (cost estimate popup)                      | exists, expose |
+| 14  | Export project                             | One download of requirements, scores and notes                                    | medium         |
+| 15  | Change project owner                       | Hand the project to another team member                                           | small          |
+| 16  | History                                    | Who changed what and when (title, JD, weights, stage bulk moves)                  | medium         |
 
 Settings page is regrouped into sections (Details, Job description, Scoring, Candidates,
 Notifications, Access, Danger zone), each a card, one Save per section, confirmations in popups.

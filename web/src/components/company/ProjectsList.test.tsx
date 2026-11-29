@@ -165,13 +165,11 @@ describe("projects list", () => {
     expect((await screen.findByText("No projects found.")).getAttribute("data-tint")).toBeTruthy();
   });
 
-  it("keeps the New project button", async () => {
+  it("leaves the New project button to the top bar", async () => {
     answer(page([]));
     render(<ProjectsList />);
-    expect(screen.getByRole("link", { name: "New project" }).getAttribute("href")).toBe(
-      "/company/projects/new",
-    );
     await screen.findByText("No projects found.");
+    expect(screen.queryByRole("link", { name: "New project" })).toBeNull();
   });
 
   it("searching asks the server and starts again from the first page", async () => {

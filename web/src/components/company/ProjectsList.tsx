@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { NEW_PROJECT_HREF } from "@/components/company/links";
-import { Button, ButtonLink, EmptyState, Input, Select } from "@/components/ui";
+import { Button, EmptyState, Input, Select } from "@/components/ui";
 import { getJson, type ApiError } from "@/lib/api";
 
 import { ProjectCard, type ProjectRow } from "./ProjectCards";
@@ -62,9 +61,6 @@ export function ProjectsList() {
 
   return (
     <div className="page-stack">
-      <div className="page-actions">
-        <ButtonLink href={NEW_PROJECT_HREF}>New project</ButtonLink>
-      </div>
       <div className="page-actions">
         <Input
           label="Search"

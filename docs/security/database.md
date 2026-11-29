@@ -2,11 +2,11 @@
 
 ## The three accounts
 
-| Account | Setting | Can | Cannot |
-| --- | --- | --- | --- |
-| app | `DATABASE_URL` | read and write rows | create, change or drop tables; create accounts or databases |
-| migrator | `MIGRATION_DATABASE_URL` | own the tables and change the structure | used only by `migrate` while deploying |
-| backup | `BACKUP_DATABASE_URL` | read everything | write anything |
+| Account  | Setting                  | Can                                     | Cannot                                                      |
+| -------- | ------------------------ | --------------------------------------- | ----------------------------------------------------------- |
+| app      | `DATABASE_URL`           | read and write rows                     | create, change or drop tables; create accounts or databases |
+| migrator | `MIGRATION_DATABASE_URL` | own the tables and change the structure | used only by `migrate` while deploying                      |
+| backup   | `BACKUP_DATABASE_URL`    | read everything                         | write anything                                              |
 
 The running website and the workers hold only the app password. The step that runs `migrate`
 holds only the migrator password. `manage.py` switches by itself for `migrate`,
