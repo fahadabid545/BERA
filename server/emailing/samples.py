@@ -50,6 +50,9 @@ def sample_values(template_name):
         "download_ready": {**shared, "expires_in": duration_text(24, "hour")},
         "deletion_scheduled": shared,
         "retention_warning": {**shared, "files": "12 CVs"},
+        "project_scoring_finished": {**shared, "project": "Backend engineer"},
+        "project_grade_a": {**shared, "project": "Backend engineer"},
+        "project_closing": {**shared, "project": "Backend engineer"},
         "batch_finished": {
             **shared,
             "project": "Fake Test Project",

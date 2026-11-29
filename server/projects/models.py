@@ -38,6 +38,13 @@ class Project(CompanyOwnedModel):
     scoring_prompt_version = models.PositiveIntegerField(
         default=DEFINITIONS["ai.scoring_prompt_version"].default
     )
+    # The name of the job description file the person uploaded; the file itself is in private
+    # storage (see `description_file.py`). Empty when the description was typed.
+    description_file_name = models.TextField(blank=True, default="")
+    # The last day CVs are accepted (None: no end), and how long this project keeps its CVs
+    # (None: the company's retention period; it is never longer than that).
+    closes_on = models.DateField(null=True, blank=True)
+    keep_cvs_days = models.PositiveIntegerField(null=True, blank=True)
     # Free tags the team uses to sort its projects; the company-wide list is read from these.
     labels = models.JSONField(default=list, blank=True)
     created_by = models.ForeignKey(
@@ -168,3 +175,16 @@ class CompanyScoringDefaults(CompanyOwnedModel):
                 condition=Q(top_n__gte=1), name="company_defaults_top_n_is_positive"
             ),
         ]
+
+
+class ProjectNotice(CompanyOwnedModel):
+    """What one person asked to be emailed about one project: scoring finishing, or a Grade A
+    candidate arriving. Each person chooses for themselves."""
+
+    project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="notices")
+    user = models.ForeignKey("companies.CompanyUser", on_delete=models.CASCADE, related_name="+")
+    scoring_finished = models.BooleanField(default=False)
+    grade_a = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "user"], name="one_notice_each")]

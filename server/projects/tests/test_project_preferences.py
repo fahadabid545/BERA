@@ -24,6 +24,8 @@ class TestPreferences:
             "auto_shortlist": False,
             "auto_reject_below": None,
             "labels": [],
+            "closes_on": None,
+            "keep_cvs_days": None,
         }
 
     def test_the_project_carries_them_too(self, owner, project):

@@ -7,6 +7,8 @@ import { ProjectSettings } from "./ProjectSettings";
 const push = vi.fn();
 vi.mock("@/components/company/CandidatePreferences", () => ({ CandidatePreferences: () => null }));
 vi.mock("@/components/company/ProjectLabels", () => ({ ProjectLabels: () => null }));
+vi.mock("@/components/company/ProjectNotices", () => ({ ProjectNotices: () => null }));
+vi.mock("@/components/company/ProjectSchedule", () => ({ ProjectSchedule: () => null }));
 vi.mock("@/components/company/ProjectHistory", () => ({ ProjectHistory: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
@@ -230,5 +232,21 @@ describe("project settings", () => {
     reply(404, { error: { code: "not_found", message: "Not found." } });
     render(<ProjectSettings projectId="p1" />);
     expect((await screen.findByRole("alert")).textContent).toBe("Not found.");
+  });
+});
+
+describe("project settings sections", () => {
+  it("groups the page into titled cards", async () => {
+    reply(200, ACTIVE);
+    render(<ProjectSettings projectId="p1" />);
+    await screen.findByLabelText("Project title");
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent);
+    expect(headings).toEqual([
+      "Details",
+      "Candidates and scoring",
+      "Notifications",
+      "History",
+      "Danger zone",
+    ]);
   });
 });

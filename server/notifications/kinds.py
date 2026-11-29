@@ -15,6 +15,9 @@ class Kind:
 
 
 BATCH_FINISHED = "batch_finished"
+PROJECT_CLOSING = "project_closing"
+SCORING_FINISHED = "scoring_finished"
+GRADE_A_ARRIVED = "grade_a_arrived"
 USAGE_WARNING = "usage_warning"
 USAGE_LIMIT_REACHED = "usage_limit_reached"
 SUBSCRIPTION_ENDING = "subscription_ending"
@@ -24,6 +27,9 @@ PAYMENT_FAILED = "payment_failed"
 
 KINDS = (
     Kind(BATCH_FINISHED, "Finished uploads", required=False),
+    Kind(PROJECT_CLOSING, "Project closing soon", required=False),
+    Kind(SCORING_FINISHED, "Project scoring finished", required=False),
+    Kind(GRADE_A_ARRIVED, "Grade A candidate arrived", required=False),
     Kind(USAGE_WARNING, "Usage warnings", required=False),
     Kind(USAGE_LIMIT_REACHED, "Usage limit reached", required=False),
     Kind(SUBSCRIPTION_ENDING, "Subscription ending", required=True),

@@ -166,6 +166,13 @@ class LabelsField(serializers.ListField):
         return labels
 
 
+class NoticesSerializer(StrictSerializer):
+    """Each field is optional: only what is sent changes."""
+
+    scoring_finished = serializers.BooleanField(required=False)
+    grade_a = serializers.BooleanField(required=False)
+
+
 class PreferencesSerializer(StrictSerializer):
     """Each field is optional: only what is sent changes."""
 
@@ -176,3 +183,6 @@ class PreferencesSerializer(StrictSerializer):
     auto_reject_below = serializers.IntegerField(
         required=False, allow_null=True, min_value=0, max_value=100
     )
+    closes_on = serializers.DateField(required=False, allow_null=True)
+    # Whole days; the upper limit is the company's retention period, checked when saving.
+    keep_cvs_days = serializers.IntegerField(required=False, allow_null=True, min_value=1)

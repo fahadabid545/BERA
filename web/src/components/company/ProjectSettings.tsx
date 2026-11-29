@@ -7,10 +7,13 @@ import { BillingPrompts, isPromptKind, type PromptKind } from "@/components/comp
 import { PROJECTS_HREF } from "@/components/company/links";
 import { CandidatePreferences } from "@/components/company/CandidatePreferences";
 import { ProjectHistory } from "@/components/company/ProjectHistory";
+import { JobDescriptionFile } from "@/components/company/JobDescriptionFile";
 import { ProjectLabels } from "@/components/company/ProjectLabels";
+import { ProjectNotices } from "@/components/company/ProjectNotices";
+import { ProjectSchedule } from "@/components/company/ProjectSchedule";
 import { ProjectOwner } from "@/components/company/ProjectOwner";
 import { RescoreAll } from "@/components/company/RescoreAll";
-import { Button, Dialog, Input, Textarea } from "@/components/ui";
+import { Button, Card, Dialog, Input, Textarea } from "@/components/ui";
 import { deleteJson, getJson, patchJson, postJson, putJson, type ApiError } from "@/lib/api";
 
 type Project = {
@@ -22,6 +25,7 @@ type Project = {
   may_change_owner?: boolean;
   owner_id?: number;
   uploads_paused?: boolean;
+  description_file_name?: string;
 };
 
 /** Edit, archive, restore and delete one project. An archived project is read-only. */
@@ -108,29 +112,70 @@ export function ProjectSettings({ projectId }: { projectId: string }) {
   const deleteFields = deleteError?.fields ?? {};
   return (
     <div className="page-stack">
-      <form className="page-form" onSubmit={save} noValidate key={project.id + project.title}>
-        <Input
-          label="Project title"
-          name="title"
-          defaultValue={project.title}
+      <Card className="settings-card" aria-labelledby="settings-details">
+        <h2 id="settings-details">Details</h2>
+        <form className="page-form" onSubmit={save} noValidate key={project.id + project.title}>
+          <Input
+            label="Project title"
+            name="title"
+            defaultValue={project.title}
+            readOnly={archived}
+            error={fieldErrors.title}
+          />
+          <Textarea
+            label="Job description"
+            name="job_description"
+            rows={12}
+            defaultValue={project.job_description}
+            readOnly={archived}
+            error={fieldErrors.job_description}
+          />
+          {error && (
+            <p className="ui-error" role="alert">
+              {error.message}
+            </p>
+          )}
+          {!archived && (
+            <div className="page-actions">
+              <Button type="submit">Save</Button>
+            </div>
+          )}
+        </form>
+        <JobDescriptionFile
+          projectId={projectId}
+          fileName={project.description_file_name ?? ""}
           readOnly={archived}
-          error={fieldErrors.title}
+          onReplaced={() => void load()}
         />
-        <Textarea
-          label="Job description"
-          name="job_description"
-          rows={12}
-          defaultValue={project.job_description}
-          readOnly={archived}
-          error={fieldErrors.job_description}
-        />
-        {error && (
-          <p className="ui-error" role="alert">
-            {error.message}
-          </p>
-        )}
+        <ProjectLabels projectId={projectId} readOnly={archived} />
+      </Card>
+      <Card className="settings-card" aria-labelledby="settings-candidates">
+        <h2 id="settings-candidates">Candidates and scoring</h2>
+        <CandidatePreferences projectId={projectId} readOnly={archived} />
+        <ProjectSchedule projectId={projectId} readOnly={archived} />
+        {!archived && <RescoreAll projectId={projectId} />}
+      </Card>
+      <Card className="settings-card" aria-labelledby="settings-notifications">
+        <h2 id="settings-notifications">Notifications</h2>
+        <ProjectNotices projectId={projectId} />
+      </Card>
+      {project.may_change_owner && project.owner_id !== undefined && (
+        <Card className="settings-card" aria-labelledby="settings-access">
+          <h2 id="settings-access">Owner</h2>
+          <ProjectOwner
+            projectId={projectId}
+            ownerId={project.owner_id}
+            onChanged={() => void load()}
+          />
+        </Card>
+      )}
+      <Card className="settings-card" aria-labelledby="settings-history">
+        <h2 id="settings-history">History</h2>
+        <ProjectHistory projectId={projectId} />
+      </Card>
+      <Card className="settings-card" aria-labelledby="settings-danger">
+        <h2 id="settings-danger">Danger zone</h2>
         <div className="page-actions">
-          {!archived && <Button type="submit">Save</Button>}
           {archived ? (
             <Dialog
               trigger={<Button variant="secondary">Restore project</Button>}
@@ -176,18 +221,7 @@ export function ProjectSettings({ projectId }: { projectId: string }) {
             </Button>
           )}
         </div>
-      </form>
-      <ProjectLabels projectId={projectId} readOnly={archived} />
-      <CandidatePreferences projectId={projectId} readOnly={archived} />
-      {!archived && <RescoreAll projectId={projectId} />}
-      {project.may_change_owner && project.owner_id !== undefined && (
-        <ProjectOwner
-          projectId={projectId}
-          ownerId={project.owner_id}
-          onChanged={() => void load()}
-        />
-      )}
-      <ProjectHistory projectId={projectId} />
+      </Card>
       <Dialog open={saved} onOpenChange={setSaved} title="Project saved" />
       <Dialog open={deleting} onOpenChange={setDeleting} title="Delete project">
         <form className="page-form" onSubmit={remove} noValidate>

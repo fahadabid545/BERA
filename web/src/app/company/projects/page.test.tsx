@@ -9,7 +9,7 @@ beforeEach(() => {
     vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => ({ results: [], page: 1, pages: 1, total: 0, page_size: 20 }),
+      json: async () => ({ results: [], page: 1, pages: 1, total: 0, page_size: 20, labels: [] }),
     }),
   );
 });

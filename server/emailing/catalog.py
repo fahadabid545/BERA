@@ -202,6 +202,27 @@ CATALOG = {
         button_label="Open the project",
         variables=("name", "project", "summary", "link"),
     ),
+    "project_scoring_finished": EmailTemplate(
+        subject="Scoring finished in {project}",
+        heading="Scoring is finished",
+        paragraphs=(GREETING, "Every CV in {project} has been scored."),
+        button_label="Open the project",
+        variables=("name", "project", "link"),
+    ),
+    "project_grade_a": EmailTemplate(
+        subject="A Grade A candidate arrived in {project}",
+        heading="A Grade A candidate arrived",
+        paragraphs=(GREETING, "A new candidate in {project} scored Grade A."),
+        button_label="Open the project",
+        variables=("name", "project", "link"),
+    ),
+    "project_closing": EmailTemplate(
+        subject="{project} stops taking CVs soon",
+        heading="Your project closes soon",
+        paragraphs=(GREETING, "{project} stops taking CVs on {when}."),
+        button_label="Open the project",
+        variables=("name", "project", "when", "link"),
+    ),
     "subscription_ending": EmailTemplate(
         subject="Your {app_name} subscription is ending soon",
         heading="Your subscription is ending",

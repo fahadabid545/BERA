@@ -33,8 +33,10 @@ export function CreateProjectForm() {
   const [fileError, setFileError] = useState<string | undefined>();
   const [fileNotice, setFileNotice] = useState("");
   const [reading, setReading] = useState(false);
+  // The original is kept with the project once it exists.
+  const [original, setOriginal] = useState<File | null>(null);
 
-  /** The file is read on the server and thrown away; only its text comes back, into the box. */
+  /** The text is read on the server and comes back into the box; the original is kept once the project is created. */
   async function readFile(file: File | undefined) {
     setFileError(undefined);
     setFileNotice("");
@@ -47,6 +49,7 @@ export function CreateProjectForm() {
     );
     setReading(false);
     if (!result.ok) return setFileError(result.error.fields?.file ?? result.error.message);
+    setOriginal(file);
     setDescription(result.data.text);
     setFileNotice(result.data.trimmed ? "The text was shortened to fit." : result.data.notice);
   }
@@ -54,12 +57,23 @@ export function CreateProjectForm() {
   async function create(values: Draft, acknowledgeWarnings: boolean) {
     setSaving(true);
     setError(null);
-    const result = await postJson(CREATE_URL, {
+    const result = await postJson<{ id: string }>(CREATE_URL, {
       ...values,
       acknowledge_warnings: acknowledgeWarnings,
     });
     setSaving(false);
-    if (result.ok) return router.push(PROJECTS_HREF);
+    if (result.ok) {
+      if (original) {
+        const kept = await uploadFiles(
+          `${CREATE_URL}${result.data.id}/description-file/`,
+          [original],
+          () => {},
+        );
+        // The project exists, so a failed copy is retried from its settings, not from here.
+        if (!kept.ok) return router.push(`${PROJECTS_HREF}/${result.data.id}/settings`);
+      }
+      return router.push(PROJECTS_HREF);
+    }
     const found = warningsOf(result.error);
     if (found.length > 0) {
       setDraft(values);

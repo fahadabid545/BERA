@@ -21,6 +21,7 @@ the score it has until the CV is judged again.
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
+from notifications.progress import after_first_score
 from platform_settings.service import get_setting
 from projects.models import Requirement
 from projects.scoring_settings import effective_settings
@@ -165,6 +166,7 @@ def score_candidate(candidate, requirements=None, settings=None):
     )
     if first_score:
         apply_intake_rules(candidate, saved.score, settings["recommendation_threshold"])
+        after_first_score(candidate, saved.grade)
     return saved
 
 

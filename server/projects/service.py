@@ -1,6 +1,7 @@
 """Creating a project: the limit check, the warnings and the pinned reading setup."""
 
 from django.db import transaction
+from django.utils import timezone
 
 from activity import service as activity
 from companies.models import Company
@@ -12,6 +13,7 @@ from .models import CompanyScoringDefaults, Project, ProjectFactorSettings, Proj
 
 ARCHIVED_CODE = "project_archived"
 UPLOADS_PAUSED_CODE = "uploads_paused"
+PROJECT_CLOSED_CODE = "project_closed"
 SCORING_FIELDS = (
     "must_weight_percent",
     "nice_weight_percent",
@@ -47,6 +49,11 @@ def uploads_block(project):
         return {
             "code": UPLOADS_PAUSED_CODE,
             "message": "Uploads are paused for this project. Resume them in the project settings.",
+        }
+    if project.closes_on and timezone.now().date() > project.closes_on:
+        return {
+            "code": PROJECT_CLOSED_CODE,
+            "message": "This project is closed to new CVs. Change its close date in the settings.",
         }
     return None
 

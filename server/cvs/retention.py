@@ -24,6 +24,8 @@ from emailing.rendering import format_moment
 from emailing.service import send_email
 from platform_settings.service import get_setting
 from privatefiles.errors import StorageUnavailable
+from projects.closing import remind_closing_projects
+from projects.models import Project
 
 from .download_packages import remove_packages_with
 from .models import CvFile, SharedReport
@@ -36,6 +38,20 @@ def _finished_cvs(company_id):
     """The company's CVs that are not being processed: a CV still on its way is never deleted
     under the worker's hands."""
     return CvFile.objects.filter(company_id=company_id).exclude(status__in=CvFile.ACTIVE_STATUSES)
+
+
+def _past_retention(company_id):
+    """The finished CVs past the company's period, or past the shorter one a project chose for
+    itself (never longer than the company's)."""
+    now = timezone.now()
+    company_days = retention_days(company_id)
+    due = Q(created_at__lt=retention_cutoff(company_id))
+    chosen = Project.objects.filter(company_id=company_id, keep_cvs_days__isnull=False)
+    for project_id, days in chosen.values_list("pk", "keep_cvs_days"):
+        due |= Q(
+            project_id=project_id, created_at__lt=now - timedelta(days=min(days, company_days))
+        )
+    return _finished_cvs(company_id).filter(due)
 
 
 def _reports_from_before(company_id, cutoff):
@@ -61,7 +77,7 @@ def purge_company(company_id):
     left whole (nothing half-deleted) and tried again at the next run. Returns the counts."""
     cutoff = retention_cutoff(company_id)
     removed_ids = []
-    for cv_file in _finished_cvs(company_id).filter(created_at__lt=cutoff).order_by("created_at"):
+    for cv_file in _past_retention(company_id).order_by("created_at"):
         cv_id = cv_file.pk
         try:
             remove_cv_file(cv_file)
@@ -128,10 +144,12 @@ def forget_warnings(company_id):
 @logged_job
 def run_retention():
     """The daily job: deletes what is past each company's retention period, warns about what is
-    close, and clears old activity entries. Returns how many CVs were deleted."""
+    close, reminds owners of projects about to close, and clears old activity entries. Returns
+    how many CVs were deleted."""
     deleted = 0
     for company_id in Company.objects.values_list("pk", flat=True):
         deleted += purge_company(company_id)["cvs"]
         warn_company(company_id)
+    remind_closing_projects()
     purge_expired_entries()
     return deleted

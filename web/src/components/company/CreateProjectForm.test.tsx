@@ -45,6 +45,46 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("keeping the original job description file", () => {
+  async function chooseFile(container: HTMLElement) {
+    uploadFiles.mockResolvedValueOnce({
+      ok: true,
+      data: { text: "Senior backend engineer", trimmed: false, notice: "" },
+    });
+    const picker = container.querySelector("input[type=file]") as HTMLInputElement;
+    await userEvent.upload(picker, new File(["x"], "job.docx"));
+    await screen.findByDisplayValue("Senior backend engineer");
+    await userEvent.type(screen.getByLabelText("Project title"), "Backend engineer");
+  }
+
+  it("uploads the original to the new project once it exists", async () => {
+    const { container } = render(<CreateProjectForm />);
+    await chooseFile(container);
+    reply(201, { id: "p9" });
+    uploadFiles.mockResolvedValueOnce({ ok: true, data: {} });
+    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects"));
+    expect(uploadFiles.mock.calls[1][0]).toBe("/api/company/projects/p9/description-file/");
+  });
+
+  it("sends nobody away empty-handed when the copy fails: opens the project's settings", async () => {
+    const { container } = render(<CreateProjectForm />);
+    await chooseFile(container);
+    reply(201, { id: "p9" });
+    uploadFiles.mockResolvedValueOnce({ ok: false, error: { code: "x", message: "No." } });
+    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects/p9/settings"));
+  });
+
+  it("uploads nothing when the description was typed", async () => {
+    render(<CreateProjectForm />);
+    reply(201, { id: "p9" });
+    await fillAndSubmit();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/company/projects"));
+    expect(uploadFiles).not.toHaveBeenCalled();
+  });
+});
+
 describe("create project form", () => {
   it("shows the title, a large description box and both buttons", () => {
     render(<CreateProjectForm />);

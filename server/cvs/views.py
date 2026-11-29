@@ -20,6 +20,7 @@ from .comparison import matrix, side_by_side
 from .dashboard import dashboard, report_csv
 from .dashboard import detail as dashboard_detail
 from .dashboard import report as dashboard_report
+from .description_reading import read_description_upload
 from .detail import candidate_detail
 from .download_packages import (
     describe as describe_package,
@@ -32,7 +33,6 @@ from .download_packages import (
 )
 from .downloads import cv_file_response, log_download
 from .estimate import confirm, estimate
-from .file_checks import check_cv_file, check_name_and_size
 from .frontier import frontier
 from .list_export import export_response
 from .models import Candidate, CandidateScore, CvFile, DownloadPackage
@@ -43,7 +43,6 @@ from .ranking import ranked_list
 from .service import batch_id_from, upload_cvs, upload_rules
 from .shared_reports import create_report, describe, reports_of, revoke_report
 from .stages import change_stage
-from .text_reading import CvTextUnreadable, read_text
 
 
 class ProjectCvUpload(CandidateDataView):
@@ -95,22 +94,8 @@ class ReadDescriptionFile(CompanyObjectView):
         chosen = request.FILES.getlist("files")
         if len(chosen) != 1:
             raise form_error({"file": "Choose one file."})
-        sent = chosen[0]
-        if problem := check_name_and_size(sent.name, sent.size):
-            raise form_error({"file": problem.message})
-        data = sent.read()
-        checked = check_cv_file(sent.name, data)
-        if checked.problem:
-            raise form_error({"file": checked.problem.message})
-        try:
-            read = read_text(
-                checked.file_type,
-                data,
-                max_characters=get_setting("projects.description_max_length"),
-            )
-        except CvTextUnreadable as error:
-            raise form_error({"file": error.message}) from error
-        return Response({"text": read.text, "trimmed": read.trimmed, "notice": checked.notice})
+        read, notice, _ = read_description_upload(chosen[0])
+        return Response({"text": read.text, "trimmed": read.trimmed, "notice": notice})
 
 
 class ProjectProcessing(CandidateDataView):

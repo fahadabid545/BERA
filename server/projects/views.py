@@ -1,11 +1,14 @@
+from django.http import HttpResponse
+from django.utils.http import content_disposition_header
 from rest_framework import status
 from rest_framework.decorators import api_view, authentication_classes, throttle_classes
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from companies.models import CompanyUser
 from companies.role_matrix import require_action, roles_allowed
 from core.errors import form_error
-from core.throttles import limited
+from core.throttles import DownloadThrottle, UploadThrottle, limited
 from platform_settings.service import get_setting
 from signin.authentication import CompanyAuthentication
 from signin.company_views import CompanyObjectView
@@ -13,6 +16,7 @@ from signin.company_views import CompanyObjectView
 from .company_defaults import describe as describe_defaults
 from .company_defaults import save_defaults
 from .deletion import delete_project
+from .description_file import read_description_file, save_description_file
 from .duplication import duplicate_project
 from .extraction import suggest_requirements
 from .factor_settings import describe as describe_factors
@@ -20,6 +24,7 @@ from .factor_settings import save_factor_settings
 from .history import history_of, record_change
 from .listing import list_projects
 from .models import Project
+from .notices import notices_of, save_notices
 from .ownership import change_project_owner
 from .preferences import preferences_of, save_preferences
 from .requirements import (
@@ -39,6 +44,7 @@ from .serializers import (
     EditProjectSerializer,
     FactorSettingsSerializer,
     ListProjectsSerializer,
+    NoticesSerializer,
     PauseUploadsSerializer,
     PreferencesSerializer,
     RescoreSerializer,
@@ -49,6 +55,7 @@ from .serializers import (
 from .service import (
     archive_project,
     create_project,
+    require_editable,
     restore_project,
     set_uploads_paused,
     update_project,
@@ -105,6 +112,7 @@ def describe(project, user):
         "may_change_owner": user.role in roles_allowed("project.change_owner"),
         "owner_id": project.created_by_id,
         "uploads_paused": project.uploads_paused,
+        "description_file_name": project.description_file_name,
         "preferences": preferences_of(project),
     }
 
@@ -180,6 +188,68 @@ class ProjectHistory(ProjectView):
 
     def get(self, request, id):
         return Response({"entries": history_of(self.get_object())})
+
+
+class ProjectDescriptionFile(ProjectView):
+    """The job description file: download the original, or replace it (its text becomes the
+    project's job description)."""
+
+    parser_classes = [MultiPartParser]
+
+    def permitted_roles(self):
+        return roles_allowed("project.view" if self.request.method == "GET" else "project.edit")
+
+    def get_throttles(self):
+        return [
+            throttle()
+            for throttle in limited(
+                DownloadThrottle if self.request.method == "GET" else UploadThrottle
+            )
+        ]
+
+    def get(self, request, id):
+        data, name = read_description_file(self.get_object())
+        response = HttpResponse(data, content_type="application/octet-stream")
+        response["Content-Disposition"] = content_disposition_header(True, name)
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def post(self, request, id):
+        from cvs.description_reading import read_description_upload  # cvs builds on projects
+
+        project = self.get_object()
+        chosen = request.FILES.getlist("files")
+        if len(chosen) != 1:
+            raise form_error({"file": "Choose one file."})
+        require_editable(project)
+        read, _, data = read_description_upload(chosen[0])
+        save_description_file(project, chosen[0].name, data)
+        before = project.job_description
+        updated = update_project(project.pk, project.company_id, job_description=read.text)
+        if before != read.text:
+            record_change(
+                CompanyUser.objects.get(pk=request.user.user_id), updated, "job_description"
+            )
+        updated.refresh_from_db()
+        return Response(describe(updated, request.user))
+
+
+class ProjectNotices(ProjectView):
+    """The signed-in person's own email choices for this project."""
+
+    def permitted_roles(self):
+        return roles_allowed("project.view")
+
+    def get(self, request, id):
+        person = CompanyUser.objects.get(pk=request.user.user_id)
+        return Response(notices_of(self.get_object(), person))
+
+    def put(self, request, id):
+        serializer = NoticesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        person = CompanyUser.objects.get(pk=request.user.user_id)
+        return Response(save_notices(self.get_object(), person, serializer.validated_data))
 
 
 class ProjectPreferences(ProjectView):

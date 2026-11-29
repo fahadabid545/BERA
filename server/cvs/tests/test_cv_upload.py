@@ -680,3 +680,19 @@ class TestRequestSize:
         assert upload_size > form
         assert middleware.largest_allowed_request_bytes("/api/company/projects/abc/") == form
         assert middleware.largest_allowed_request_bytes("/api/company/projects/abc/cvs/x/") == form
+
+
+class TestClosedProject:
+    def test_a_project_past_its_close_date_takes_no_uploads(self, client, project):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        Project.objects.filter(pk=project.pk).update(
+            closes_on=timezone.now().date() - timedelta(days=1)
+        )
+        assert client.get(url(project)).json()["blocked"]["code"] == "project_closed"
+        response = upload(client, project, ("a.pdf", different("a.pdf")))
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "project_closed"
+        assert not CvFile.objects.exists()

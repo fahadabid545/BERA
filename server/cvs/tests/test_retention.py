@@ -397,3 +397,29 @@ class TestOwnerOnly:
             "projects": 0,
             "shared_links": 0,
         }
+
+
+class TestProjectPeriod:
+    def test_a_project_can_delete_sooner_than_the_company(self, tenant):
+        Project.objects.filter(pk=tenant.project.pk).update(keep_cvs_days=10)
+        old = aged(tenant, "old.pdf", 11)
+        young = aged(tenant, "young.pdf", 9)
+        retention.purge_company(tenant.company.pk)
+        assert not CvFile.objects.filter(pk=old.pk).exists()
+        assert CvFile.objects.filter(pk=young.pk).exists()
+
+    def test_a_project_never_keeps_longer_than_the_company(self, tenant):
+        Project.objects.filter(pk=tenant.project.pk).update(keep_cvs_days=90)
+        old = aged(tenant, "old.pdf", 31)
+        retention.purge_company(tenant.company.pk)
+        assert not CvFile.objects.filter(pk=old.pk).exists()
+
+    def test_other_projects_follow_the_company_period(self, tenant):
+        other = Project.objects.create(
+            company=tenant.company, title="Other", job_description="x", created_by=tenant.owner
+        )
+        Project.objects.filter(pk=tenant.project.pk).update(keep_cvs_days=5)
+        kept = aged(tenant, "elsewhere.pdf", 20)
+        CvFile.objects.filter(pk=kept.pk).update(project=other)
+        retention.purge_company(tenant.company.pk)
+        assert CvFile.objects.filter(pk=kept.pk).exists()

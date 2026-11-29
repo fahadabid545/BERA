@@ -48,6 +48,10 @@ def key_for_cv(company_id, cv_id):
     return f"cvs/{company_id}/{cv_id}"
 
 
+def key_for_description(company_id, project_id):
+    return f"descriptions/{company_id}/{project_id}"
+
+
 def key_for_package(company_id, package_id):
     return f"packages/{company_id}/{package_id}.zip"
 

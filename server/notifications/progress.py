@@ -10,13 +10,21 @@ from cvs.models import CvFile
 from emailing.links import build_link
 from plans.subscriptions import owner_of
 from platform_settings.service import get_setting
+from projects.notices import subscribers
 
-from .kinds import BATCH_FINISHED, USAGE_LIMIT_REACHED, USAGE_WARNING
+from .kinds import (
+    BATCH_FINISHED,
+    GRADE_A_ARRIVED,
+    SCORING_FINISHED,
+    USAGE_LIMIT_REACHED,
+    USAGE_WARNING,
+)
 from .service import mark_handled, notify
 
 logger = logging.getLogger(__name__)
 
 USAGE_THINGS = {"cvs": "CV"}
+GRADE_A = "A"
 FULL = 100
 
 
@@ -49,6 +57,43 @@ def upload_finished(company_id, batch_id):
         project=first.project.title,
         summary=summary,
         link=build_link(f"/company/projects/{first.project_id}"),
+    )
+
+
+def scoring_finished(cv_file):
+    """Tells the people who asked, once the project has nothing left waiting or being worked on.
+    Two CVs finishing together name the same occasion (the count of scored CVs), so nobody gets
+    two emails."""
+    project = cv_file.project
+    files = CvFile.objects.filter(project=project)
+    if files.filter(status__in=CvFile.ACTIVE_STATUSES).exists():
+        return 0
+    done = files.filter(status=CvFile.Status.DONE).count()
+    if done == 0:
+        return 0
+    return notify(
+        cv_file.company_id,
+        SCORING_FINISHED,
+        f"{project.pk}:{done}",
+        subscribers(project.pk, "scoring_finished"),
+        "project_scoring_finished",
+        project=project.title,
+        link=build_link(f"/company/projects/{project.pk}"),
+    )
+
+
+def grade_a_arrived(candidate):
+    """Tells the people who asked, when a candidate's first score is Grade A. The email names the
+    project only, never the candidate."""
+    project = candidate.project
+    return notify(
+        candidate.company_id,
+        GRADE_A_ARRIVED,
+        str(candidate.pk),
+        subscribers(project.pk, "grade_a"),
+        "project_grade_a",
+        project=project.title,
+        link=build_link(f"/company/projects/{project.pk}"),
     )
 
 
@@ -102,8 +147,19 @@ def after_cv_finished(cv_file):
     """Called when a CV reaches done, failed or cancelled."""
     try:
         upload_finished(cv_file.company_id, cv_file.batch_id)
+        scoring_finished(cv_file)
     except Exception as error:
         logger.error("An upload notice could not be sent (%s).", type(error).__name__)
+
+
+def after_first_score(candidate, grade):
+    """Called when a candidate gets their first score."""
+    if grade != GRADE_A:
+        return
+    try:
+        grade_a_arrived(candidate)
+    except Exception as error:
+        logger.error("A Grade A notice could not be sent (%s).", type(error).__name__)
 
 
 def after_cv_counted(company_id):
