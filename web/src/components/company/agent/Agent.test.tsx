@@ -99,6 +99,16 @@ async function ask(user: ReturnType<typeof userEvent.setup>, text: string) {
 }
 
 describe("the talk bar", () => {
+  it("jumps to the bar on Ctrl K and on Cmd K", async () => {
+    page();
+    const input = screen.getByLabelText("Ask a question");
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(document.activeElement).toBe(input);
+    (input as HTMLInputElement).blur();
+    await userEvent.keyboard("{Meta>}k{/Meta}");
+    expect(document.activeElement).toBe(input);
+  });
+
   it("suggests a different question every few seconds while it is empty", () => {
     vi.useFakeTimers();
     try {

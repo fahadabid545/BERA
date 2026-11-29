@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui";
 
@@ -15,6 +15,19 @@ export function AgentBar() {
   const agent = useAgent();
   const [question, setQuestion] = useState("");
   const [suggestion, setSuggestion] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+
+  // Ctrl K (or Cmd K) jumps to the bar from anywhere on the page.
+  useEffect(() => {
+    function jump(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        input.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", jump);
+    return () => window.removeEventListener("keydown", jump);
+  }, []);
 
   // The suggestion changes by itself while nothing is typed.
   useEffect(() => {
@@ -36,6 +49,7 @@ export function AgentBar() {
   return (
     <form className="chat-search" onSubmit={submit}>
       <input
+        ref={input}
         className="chat-search__input"
         aria-label={AGENT.barLabel}
         value={question}

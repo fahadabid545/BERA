@@ -46,7 +46,7 @@ const formatDate = (iso: string) =>
     timeZone: "UTC",
   });
 
-const number = (value: number) => value.toLocaleString("en-US");
+export const number = (value: number) => value.toLocaleString("en-US");
 const NO_LIMIT = "no limit";
 
 /** A limit in words: the number, or "no limit" for a plan that has none. */
@@ -64,7 +64,7 @@ function WarningTag({ label, warning }: { label: string; warning: number | null 
   return <Tag variant={warning !== null && warning >= 100 ? "danger" : "warning"}>{words}</Tag>;
 }
 
-function Bar({ measure, label }: { measure: Measure; label: string }) {
+export function Bar({ measure, label }: { measure: Measure; label: string }) {
   const percent = measure.limit ? Math.min(100, (measure.used / measure.limit) * 100) : 0;
   return (
     <span
