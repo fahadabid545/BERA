@@ -15,8 +15,12 @@ def url(project):
     return f"/api/company/projects/{project.pk}/description-file/"
 
 
+# Built once: a Word file carries its creation time, so two builds are never byte-identical.
+ORIGINAL = word(DESCRIPTION)
+
+
 def upload(client, project, name="job.docx", data=None):
-    sent = SimpleUploadedFile(name, data or word(DESCRIPTION))
+    sent = SimpleUploadedFile(name, data or ORIGINAL)
     return client.post(url(project), {"files": sent}, format="multipart")
 
 
@@ -30,7 +34,7 @@ class TestReplaceTheFile:
         stored = privatefiles.read_file(
             privatefiles.key_for_description(project.company_id, project.pk)
         )
-        assert stored == word(DESCRIPTION)
+        assert stored == ORIGINAL
 
     def test_a_second_file_replaces_the_first(self, owner, project):
         upload(owner, project)
@@ -68,7 +72,7 @@ class TestDownloadTheFile:
     def test_the_original_comes_back_as_it_was_uploaded(self, owner, project):
         upload(owner, project)
         response = owner.get(url(project))
-        assert response.status_code == 200 and response.content == word(DESCRIPTION)
+        assert response.status_code == 200 and response.content == ORIGINAL
         assert "job.docx" in response["Content-Disposition"]
         assert "no-store" in response["Cache-Control"]
 
