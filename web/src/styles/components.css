@@ -1061,6 +1061,13 @@ a.ui-tab {
     display: none;
   }
 }
+/* On a phone the top bar cannot hold the bar as well as the bell, the new-project button and the
+ * menu without running past the screen; the same figures are on the Usage and Billing page. */
+@media (max-width: 30rem) {
+  .usage-meter {
+    display: none;
+  }
+}
 
 /* ---------- Ink sidebar (both panels); only the admin panel has the green stripe and badge ---------- */
 .panel-frame {
