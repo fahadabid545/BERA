@@ -1061,11 +1061,25 @@ a.ui-tab {
     display: none;
   }
 }
-/* On a phone the top bar cannot hold the bar as well as the bell, the new-project button and the
- * menu without running past the screen; the same figures are on the Usage and Billing page. */
+/* The company top bar takes two rows on a phone: menu, company name and avatar on the first, the
+ * bell and the new-project button on the second, so the name stays readable. */
 @media (max-width: 30rem) {
-  .usage-meter {
-    display: none;
+  .panel-frame:not(.panel--admin) .panel-topbar {
+    flex-wrap: wrap;
+    padding-block: var(--space-2);
+  }
+  .panel-frame:not(.panel--admin) .panel-topbar > * {
+    order: 3;
+  }
+  .panel-frame:not(.panel--admin) .panel-topbar > .panel-menu-button {
+    order: 0;
+  }
+  .panel-frame:not(.panel--admin) .panel-topbar > .panel-topbar__name {
+    order: 1;
+    flex: 1 1 calc(100% - 2 * var(--control-height) - 2 * var(--space-3));
+  }
+  .panel-frame:not(.panel--admin) .panel-topbar > .panel-avatar {
+    order: 2;
   }
 }
 
