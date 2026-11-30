@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { AddToComparison } from "@/components/company/AddToComparison";
 import { ComparedView } from "@/components/company/comparison/SideBySide";
 import type { SideBySideBody } from "@/components/company/comparison/types";
 import { Button, Dialog } from "@/components/ui";
@@ -44,6 +45,13 @@ export function ComparisonList({ projectId }: { projectId: string }) {
   return (
     <div className="page-stack">
       <div className="page-actions">
+        <AddToComparison
+          projectId={projectId}
+          onList={listed.candidates.map((one) => one.id)}
+          onAdd={async (candidateIds) =>
+            show(await postJson<Listed>(url, { candidate_ids: candidateIds }))
+          }
+        />
         <Button
           variant="secondary"
           onClick={async () => show(await postJson<Listed>(url, { all: true }))}

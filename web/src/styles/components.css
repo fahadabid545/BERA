@@ -3217,3 +3217,23 @@ button.chart-mark.ui-card {
     grid-template-columns: minmax(0, 1fr) 16rem;
   }
 }
+
+/* The add-candidates popup reads as a list, so its content is left-aligned and scrolls. */
+.add-candidates {
+  margin-top: var(--space-4);
+  text-align: left;
+}
+.add-candidates__list {
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.add-candidates__list li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.add-candidates .page-actions {
+  margin-top: var(--space-3);
+}

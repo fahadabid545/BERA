@@ -39,8 +39,23 @@ const listed = (candidates: object[], customised = false) => ({
 });
 const TWO = [person("k1", "jane.pdf", "90.0"), person("k2", "omar.pdf", "70.0")];
 
-function serve(first: object, after?: object, status = 200) {
-  fetchMock.mockImplementation(async (_path: string, init?: RequestInit) => {
+const row = (id: string, file: string, score: string) => ({
+  candidate_id: id,
+  file_name: file,
+  name: "",
+  score,
+});
+const candidatePage = (rows: object[], pages = 1) => ({ page: 1, pages, rows });
+
+function serve(
+  first: object,
+  after?: object,
+  status = 200,
+  searchPage: object = candidatePage([]),
+) {
+  fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.includes("/candidates/"))
+      return { ok: true, status: 200, json: async () => searchPage };
     const changing = init?.method === "POST" || init?.method === "DELETE";
     const answer = changing && after ? after : first;
     return status < 400 || !changing
@@ -148,5 +163,93 @@ describe("the comparison list", () => {
     });
     render(<ComparisonList projectId="p1" />);
     expect((await screen.findByRole("alert")).textContent).toBe("Not found.");
+  });
+
+  describe("the add candidates popup", () => {
+    const BOTH = [row("k1", "jane.pdf", "90.0"), row("k2", "omar.pdf", "70.0")];
+    const open = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Add candidates" }));
+      return screen.findByRole("dialog", { name: "Add candidates" });
+    };
+
+    it("lists candidates, shows those already on the list as ticked and locked", async () => {
+      serve(listed([TWO[0]]), undefined, 200, candidatePage(BOTH));
+      render(<ComparisonList projectId="p1" />);
+      const dialog = await open();
+      const onList = await within(dialog).findByRole("checkbox", { name: /jane.pdf.*on the list/ });
+      expect((onList as HTMLInputElement).checked).toBe(true);
+      expect((onList as HTMLInputElement).disabled).toBe(true);
+      expect(
+        (within(dialog).getByRole("checkbox", { name: /omar.pdf/ }) as HTMLInputElement).checked,
+      ).toBe(false);
+    });
+
+    it("adds only the ticked candidates, then closes", async () => {
+      serve(listed([TWO[0]]), listed(TWO, true), 200, candidatePage(BOTH));
+      render(<ComparisonList projectId="p1" />);
+      const dialog = await open();
+      await userEvent.click(await within(dialog).findByRole("checkbox", { name: /omar.pdf/ }));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Add selected" }));
+      expect(await screen.findByRole("link", { name: "omar.pdf" })).toBeTruthy();
+      expect(JSON.parse(changes()[0][1].body as string)).toEqual({ candidate_ids: ["k2"] });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("cannot add until someone is ticked", async () => {
+      serve(listed([TWO[0]]), undefined, 200, candidatePage(BOTH));
+      render(<ComparisonList projectId="p1" />);
+      const dialog = await open();
+      await within(dialog).findByRole("checkbox", { name: /omar.pdf/ });
+      expect(
+        (within(dialog).getByRole("button", { name: "Add selected" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(true);
+    });
+
+    it("searches by what is typed, starting again from the first page", async () => {
+      serve(listed([]), undefined, 200, candidatePage(BOTH, 2));
+      render(<ComparisonList projectId="p1" />);
+      const dialog = await open();
+      await userEvent.click(await within(dialog).findByRole("button", { name: "Next" }));
+      await userEvent.type(within(dialog).getByRole("searchbox"), "omar");
+      const last = fetchMock.mock.calls
+        .filter((call) => String(call[0]).includes("/candidates/"))
+        .at(-1);
+      expect(String(last?.[0])).toContain("q=omar");
+      expect(String(last?.[0])).toContain("page=1");
+    });
+
+    it("says so when nobody matches", async () => {
+      serve(listed(TWO), undefined, 200, candidatePage([]));
+      render(<ComparisonList projectId="p1" />);
+      const dialog = await open();
+      expect(await within(dialog).findByText("No candidates found.")).toBeTruthy();
+    });
+
+    it("shows the server's message when the candidates cannot be read", async () => {
+      fetchMock.mockImplementation(async (path: string) =>
+        path.includes("/candidates/")
+          ? {
+              ok: false,
+              status: 500,
+              json: async () => ({ error: { code: "x", message: "Try again." } }),
+            }
+          : { ok: true, status: 200, json: async () => listed(TWO) },
+      );
+      render(<ComparisonList projectId="p1" />);
+      const dialog = await open();
+      expect((await within(dialog).findByRole("alert")).textContent).toBe("Try again.");
+    });
+
+    it("keeps nothing ticked when the popup is closed and opened again", async () => {
+      serve(listed([TWO[0]]), undefined, 200, candidatePage(BOTH));
+      render(<ComparisonList projectId="p1" />);
+      let dialog = await open();
+      await userEvent.click(await within(dialog).findByRole("checkbox", { name: /omar.pdf/ }));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+      dialog = await open();
+      const again = await within(dialog).findByRole("checkbox", { name: /omar.pdf/ });
+      expect((again as HTMLInputElement).checked).toBe(false);
+    });
   });
 });
