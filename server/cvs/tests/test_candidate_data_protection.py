@@ -54,7 +54,9 @@ ANSWER = {
     "languages": [],
     "summary": "A backend engineer.",
 }
-SENTINELS = (NAME, "Quillfeather", EMAIL, "7788", "Sentinel Road", "Quillville", "zephyr")
+# The phone sentinel is long on purpose: a short digit run such as "7788" sometimes appears in
+# random request ids and made this check fail by chance.
+SENTINELS = (NAME, "Quillfeather", EMAIL, "0107788", "Sentinel Road", "Quillville", "zephyr")
 
 
 def assert_clean(text):
