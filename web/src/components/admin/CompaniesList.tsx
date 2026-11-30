@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button, Input, Select, Table, Tag, TextLink } from "@/components/ui";
 import { getJson, type ApiError } from "@/lib/api";
-import { countryOptions } from "@/lib/countries";
+import { useCountryOptions } from "@/lib/countries";
 
 import { STATUS_NAMES, STATE_NAMES, formatDate } from "./companyText";
 
@@ -41,10 +41,10 @@ const USAGE_OPTIONS = [
   { value: "between", label: "80 to 99%" },
   { value: "reached", label: "100% reached" },
 ];
-const COUNTRY_OPTIONS = [{ value: ANY, label: "Any country" }, ...countryOptions()];
 
 /** Every company with search and filters; the server does all of the filtering and paging. */
 export function CompaniesList() {
+  const countryOptions = [{ value: ANY, label: "Any country" }, ...useCountryOptions()];
   const [filters, setFilters] = useState({
     search: "",
     status: ANY,
@@ -106,7 +106,7 @@ export function CompaniesList() {
         />
         <Select
           label="Country"
-          options={COUNTRY_OPTIONS}
+          options={countryOptions}
           value={filters.country}
           onChange={(event) => change("country", event.target.value)}
         />

@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 /**
  * The countries a company can be registered in, as ISO 3166-1 alpha-2 codes. The server keeps
  * the same list (server/companies/countries.py); a server test keeps the two identical.
@@ -264,6 +266,21 @@ export function countryOptions(): CountryOption[] {
   const countries = COUNTRY_CODES.map((code) => ({ value: code, label: names.of(code) ?? code }));
   countries.sort((a, b) => a.label.localeCompare(b.label, "en"));
   return [...countries, { value: OTHER_COUNTRY, label: "Other" }];
+}
+
+/** The names come from the browser's own language data, which differs from the server's (for
+ * example "Hong Kong" or "Hong Kong SAR China"). The server and the first render of the page show
+ * the plain codes, so both agree; the real names follow as soon as the page is in the browser. */
+const codeOptions: CountryOption[] = [
+  ...COUNTRY_CODES.map((code) => ({ value: code, label: code })),
+  { value: OTHER_COUNTRY, label: "Other" },
+];
+let namedOptions: CountryOption[] | null = null;
+const namesInThisBrowser = () => (namedOptions ??= countryOptions());
+const neverChanges = () => () => {};
+
+export function useCountryOptions(): CountryOption[] {
+  return useSyncExternalStore(neverChanges, namesInThisBrowser, () => codeOptions);
 }
 
 export function isCountryCode(value: unknown): value is string {

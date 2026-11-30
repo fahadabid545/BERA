@@ -6,13 +6,13 @@ import { Button, ButtonLink, Checkbox, Dialog, Input, Select, TextLink } from "@
 import { NewPasswordFields } from "@/components/website/NewPasswordFields";
 import { ACCOUNT_LINKS, FOOTER_LINKS } from "@/components/website/links";
 import { postJson, getJson, type ApiError } from "@/lib/api";
-import { countryOptions, isCountryCode, OTHER_COUNTRY } from "@/lib/countries";
+import { isCountryCode, OTHER_COUNTRY, useCountryOptions } from "@/lib/countries";
 
 const TERMS_LINK = FOOTER_LINKS.find((link) => link.label === "Terms")!;
 const PRIVACY_LINK = FOOTER_LINKS.find((link) => link.label === "Privacy")!;
-const COUNTRIES = countryOptions();
 
 export function SignUpForm() {
+  const countries = useCountryOptions();
   const [country, setCountry] = useState(OTHER_COUNTRY);
   const chosenByVisitor = useRef(false);
   const [sending, setSending] = useState(false);
@@ -69,7 +69,7 @@ export function SignUpForm() {
         <Select
           label="Country"
           name="country"
-          options={COUNTRIES}
+          options={countries}
           value={country}
           onChange={(event) => {
             chosenByVisitor.current = true;
