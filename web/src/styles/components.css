@@ -3237,3 +3237,18 @@ button.chart-mark.ui-card {
 .add-candidates .page-actions {
   margin-top: var(--space-3);
 }
+
+/* The cost list in popups: plain rows, left-aligned, no bullets, so figures are easy to compare. */
+.cost-estimate {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.cost-estimate li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.cost-estimate li:last-child {
+  border-bottom: 0;
+}

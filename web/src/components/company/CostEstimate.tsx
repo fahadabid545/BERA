@@ -11,7 +11,7 @@ export type Estimate = {
 export function CostEstimate({ estimate }: { estimate: Estimate }) {
   return (
     <>
-      <ul aria-label="Cost estimate">
+      <ul className="cost-estimate" aria-label="Cost estimate">
         <li>CVs: {estimate.cvs}</li>
         <li>Approximate cost: ${estimate.estimated_cost}</li>
         <li>
