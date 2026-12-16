@@ -26,6 +26,9 @@ WEAK = {
 
 def sign_up(password):
     body = {
+        "account_type": "business",
+        "industry": "technology",
+        "company_size": "11-50",
         "company_name": "Fake Ltd",
         "name": "Fake Owner",
         "email": "new.owner@example.test",

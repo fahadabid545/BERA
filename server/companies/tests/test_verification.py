@@ -26,6 +26,9 @@ pytestmark = pytest.mark.django_db
 
 def sign_up(email="owner@example.test", address="203.0.113.10"):
     body = {
+        "account_type": "business",
+        "industry": "technology",
+        "company_size": "11-50",
         "company_name": "Fake Ltd",
         "name": "Fake Owner",
         "email": email,

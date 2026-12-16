@@ -15,9 +15,11 @@ def create_company_with_owner(
     password,
     email_verified=False,
     terms_accepted_at=None,
+    profile=None,
 ):
-    """A company never exists without its owner. Sign-up calls this."""
-    company = Company.objects.create(name=company_name, country=country)
+    """A company never exists without its owner. Sign-up calls this. `profile` holds the
+    optional sign-up details (account type, phone, industry and so on)."""
+    company = Company.objects.create(name=company_name, country=country, **(profile or {}))
     owner = CompanyUser(
         company=company,
         name=owner_name,

@@ -9,6 +9,7 @@ from core.models import CompanyOwnedModel, PersonAccount
 from core.protected_fields import EncryptedTextField, LookupHashField
 
 from .countries import OTHER_COUNTRY
+from .profile_options import BUSINESS
 
 
 def company_deletion_blocked():
@@ -34,6 +35,16 @@ class Company(models.Model):
 
     name = models.CharField(max_length=200)
     country = models.CharField(max_length=2, default=OTHER_COUNTRY)
+    # Business or personal (`profile_options`): the same features, counted separately.
+    account_type = models.CharField(max_length=10, default=BUSINESS)
+    # Optional details given at sign-up; they feed the platform's analytics.
+    phone = models.CharField(max_length=30, blank=True)
+    job_title = models.CharField(max_length=100, blank=True)
+    website = models.CharField(max_length=200, blank=True)
+    industry = models.CharField(max_length=30, blank=True)
+    company_size = models.CharField(max_length=10, blank=True)
+    monthly_cv_estimate = models.CharField(max_length=15, blank=True)
+    heard_from = models.CharField(max_length=30, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     # When on, every member must have two-step verification (set up at their next login).
@@ -52,6 +63,10 @@ class Company(models.Model):
             models.CheckConstraint(
                 condition=Q(status__in=["active", "suspended", "pending_deletion"]),
                 name="company_status_is_known",
+            ),
+            models.CheckConstraint(
+                condition=Q(account_type__in=["business", "personal"]),
+                name="company_account_type_is_known",
             ),
         ]
 

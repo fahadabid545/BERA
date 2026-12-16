@@ -25,9 +25,11 @@ logger = logging.getLogger(__name__)
 NEUTRAL_MESSAGE = "If this email can be used, we have sent instructions."
 
 
-def sign_up(*, company_name, name, email, password, country):
+def sign_up(*, company_name, name, email, password, country, **profile):
     email = normalize_email(email)
-    if _email_is_taken(email) or not _create_account(company_name, name, email, password, country):
+    if _email_is_taken(email) or not _create_account(
+        company_name, name, email, password, country, profile
+    ):
         _notify_existing_person(email, password)
 
 
@@ -35,7 +37,7 @@ def _email_is_taken(email):
     return CompanyUser.objects.filter(email=email).exists()
 
 
-def _create_account(company_name, name, email, password, country):
+def _create_account(company_name, name, email, password, country, profile):
     """True when the account was created; False when the email turned out to be taken."""
     try:
         with transaction.atomic():
@@ -46,6 +48,7 @@ def _create_account(company_name, name, email, password, country):
                 owner_email=email,
                 password=password,
                 terms_accepted_at=timezone.now(),
+                profile=profile,
             )
             send_verification_email(owner)
     except IntegrityError:

@@ -54,7 +54,15 @@ afterEach(() => vi.unstubAllGlobals());
 describe("sign up page", () => {
   it("shows every labelled field and the Create account button", () => {
     render(<SignUpPage />);
-    for (const label of ["Company name", "Your name", "Email", "Password", "Country"]) {
+    for (const label of [
+      "Company name",
+      "Industry",
+      "Company size",
+      "Your name",
+      "Email",
+      "Password",
+      "Country",
+    ]) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     expect((screen.getByLabelText("Password") as HTMLInputElement).type).toBe("password");
@@ -77,6 +85,42 @@ describe("sign up page", () => {
     expect(
       screen.getByRole("link", { name: "Already have an account? Log in" }).getAttribute("href"),
     ).toBe("/login");
+  });
+});
+
+describe("the account type", () => {
+  it("starts as a business, with the company details", () => {
+    render(<SignUpPage />);
+    expect(screen.getByRole("button", { name: "Business" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    for (const label of ["Company name", "Industry", "Company size", "Website"]) {
+      expect(screen.getByLabelText(label)).toBeTruthy();
+    }
+  });
+
+  it("hides the company details for a personal account", async () => {
+    render(<SignUpPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Personal" }));
+    for (const label of ["Company name", "Industry", "Company size", "Website"]) {
+      expect(screen.queryByLabelText(label)).toBeNull();
+    }
+    expect(screen.getByLabelText("Phone")).toBeTruthy();
+  });
+
+  it("sends the chosen type and a personal account without company details", async () => {
+    const server = stubServer({});
+    render(<SignUpPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Personal" }));
+    await userEvent.type(screen.getByLabelText("Your name"), "Fake Owner");
+    await userEvent.type(screen.getByLabelText("Email"), "owner@example.test");
+    await userEvent.type(screen.getByLabelText("Password"), "violet-harbour-lantern-92"); // nosecret: fake test value
+    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(signUpCalls(server)).toHaveLength(1));
+    const body = JSON.parse(String((signUpCalls(server)[0][1] as RequestInit).body));
+    expect(body.account_type).toBe("personal");
+    expect(body.company_name).toBe("");
   });
 });
 
@@ -139,7 +183,15 @@ describe("submitting", () => {
     const [path, init] = signUpCalls(server)[0];
     expect(path).toBe("/api/auth/company/signup/");
     expect(JSON.parse(String(init?.body))).toEqual({
+      account_type: "business",
       company_name: "Fake Test Ltd",
+      industry: "",
+      company_size: "",
+      website: "",
+      phone: "",
+      job_title: "",
+      monthly_cv_estimate: "",
+      heard_from: "",
       name: "Fake Owner",
       email: "owner@example.test",
       password: "violet-harbour-lantern-92", // nosecret: fake test value

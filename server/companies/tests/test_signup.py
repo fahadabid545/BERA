@@ -17,6 +17,9 @@ URL = "/api/auth/company/signup/"
 NEUTRAL = "If this email can be used, we have sent instructions."
 STRONG = "violet-harbour-lantern-92"
 VALID = {
+    "account_type": "business",
+    "industry": "technology",
+    "company_size": "11-50",
     "company_name": "Fake Test Ltd",
     "name": "Fake Owner",
     "email": "owner@example.test",
@@ -263,6 +266,56 @@ class TestTheTermsAndTheOtherFields:
     @pytest.mark.parametrize("field", ["company_name", "name"])
     @pytest.mark.parametrize("value", ["x" * 201, "line\nbreak", "nul\x00byte", "   "])
     def test_names_must_be_plain_text_of_a_sensible_length(self, field, value):
+        assert field in sign_up(**{field: value}).json()["error"]["fields"]
+
+    @pytest.mark.parametrize("field", ["account_type", "industry", "company_size"])
+    def test_a_business_must_give_its_type_industry_and_size(self, field):
+        response = sign_up(**{field: None})
+        assert response.status_code == 400 and field in response.json()["error"]["fields"]
+
+    def test_a_business_keeps_the_details_it_gave(self):
+        sign_up(
+            phone="+10000000000",
+            job_title="Head of Hiring",
+            website="example.test",
+            monthly_cv_estimate="100-500",
+            heard_from="search",
+        )
+        company = Company.objects.get()
+        assert (company.account_type, company.industry, company.company_size) == (
+            "business",
+            "technology",
+            "11-50",
+        )
+        assert (company.phone, company.job_title, company.monthly_cv_estimate) == (
+            "+10000000000",
+            "Head of Hiring",
+            "100-500",
+        )
+
+    def test_a_personal_account_needs_no_company_details(self):
+        response = sign_up(
+            account_type="personal", company_name=None, industry=None, company_size=None
+        )
+        assert response.status_code == 200
+        company = Company.objects.get()
+        assert (company.account_type, company.name) == ("personal", "Fake Owner")
+
+    def test_a_personal_account_drops_business_only_details(self):
+        sign_up(account_type="personal", website="example.test")
+        company = Company.objects.get()
+        assert (company.industry, company.company_size, company.website) == ("", "", "")
+
+    @pytest.mark.parametrize(
+        "field, value",
+        [
+            ("account_type", "other"),
+            ("industry", "mining"),
+            ("company_size", "5"),
+            ("heard_from", "x"),
+        ],
+    )
+    def test_choices_must_be_known(self, field, value):
         assert field in sign_up(**{field: value}).json()["error"]["fields"]
 
     def test_fields_that_do_not_exist_are_refused(self):

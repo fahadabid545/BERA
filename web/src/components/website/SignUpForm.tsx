@@ -2,11 +2,56 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { Button, ButtonLink, Checkbox, Dialog, Input, Select, TextLink } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  Checkbox,
+  Dialog,
+  Input,
+  SegmentedControl,
+  Select,
+  TextLink,
+} from "@/components/ui";
 import { NewPasswordFields } from "@/components/website/NewPasswordFields";
 import { ACCOUNT_LINKS, FOOTER_LINKS } from "@/components/website/links";
 import { postJson, getJson, type ApiError } from "@/lib/api";
 import { isCountryCode, OTHER_COUNTRY, useCountryOptions } from "@/lib/countries";
+
+const ACCOUNT_TYPES = [
+  { value: "business", label: "Business" },
+  { value: "personal", label: "Personal" },
+];
+const NOT_SAID = { value: "", label: "Choose" };
+const INDUSTRIES = [
+  NOT_SAID,
+  { value: "technology", label: "Technology" },
+  { value: "finance", label: "Finance" },
+  { value: "healthcare", label: "Healthcare" },
+  { value: "education", label: "Education" },
+  { value: "retail", label: "Retail" },
+  { value: "manufacturing", label: "Manufacturing" },
+  { value: "staffing_agency", label: "Staffing agency" },
+  { value: "other", label: "Other" },
+];
+const COMPANY_SIZES = [
+  NOT_SAID,
+  ...["1-10", "11-50", "51-200", "201-1000", "1000+"].map((size) => ({ value: size, label: size })),
+];
+const MONTHLY_CV_ESTIMATES = [
+  NOT_SAID,
+  { value: "under_100", label: "Under 100" },
+  { value: "100-500", label: "100 to 500" },
+  { value: "500-2000", label: "500 to 2,000" },
+  { value: "over_2000", label: "Over 2,000" },
+];
+const HEARD_FROM = [
+  NOT_SAID,
+  { value: "search", label: "Search" },
+  { value: "social_media", label: "Social media" },
+  { value: "friend_or_colleague", label: "Friend or colleague" },
+  { value: "event", label: "Event" },
+  { value: "other", label: "Other" },
+];
 
 const TERMS_LINK = FOOTER_LINKS.find((link) => link.label === "Terms")!;
 const PRIVACY_LINK = FOOTER_LINKS.find((link) => link.label === "Privacy")!;
@@ -14,6 +59,7 @@ const PRIVACY_LINK = FOOTER_LINKS.find((link) => link.label === "Privacy")!;
 export function SignUpForm() {
   const countries = useCountryOptions();
   const [country, setCountry] = useState(OTHER_COUNTRY);
+  const [accountType, setAccountType] = useState("business");
   const chosenByVisitor = useRef(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -34,7 +80,15 @@ export function SignUpForm() {
     setSending(true);
     setError(null);
     const result = await postJson<{ message: string }>("/api/auth/company/signup/", {
-      company_name: form.get("company_name"),
+      account_type: accountType,
+      company_name: form.get("company_name") ?? "",
+      industry: form.get("industry") ?? "",
+      company_size: form.get("company_size") ?? "",
+      website: form.get("website") ?? "",
+      phone: form.get("phone"),
+      job_title: form.get("job_title"),
+      monthly_cv_estimate: form.get("monthly_cv_estimate"),
+      heard_from: form.get("heard_from"),
       name: form.get("name"),
       email: form.get("email"),
       password: form.get("password"),
@@ -53,12 +107,30 @@ export function SignUpForm() {
   return (
     <>
       <form className="page-form" onSubmit={submit} noValidate>
-        <Input
-          label="Company name"
-          name="company_name"
-          autoComplete="organization"
-          error={fields.company_name}
+        <SegmentedControl
+          label="Account type"
+          value={accountType}
+          options={ACCOUNT_TYPES}
+          onChange={setAccountType}
         />
+        {accountType === "business" && (
+          <>
+            <Input
+              label="Company name"
+              name="company_name"
+              autoComplete="organization"
+              error={fields.company_name}
+            />
+            <Select label="Industry" name="industry" options={INDUSTRIES} error={fields.industry} />
+            <Select
+              label="Company size"
+              name="company_size"
+              options={COMPANY_SIZES}
+              error={fields.company_size}
+            />
+            <Input label="Website" name="website" autoComplete="url" error={fields.website} />
+          </>
+        )}
         <Input label="Your name" name="name" autoComplete="name" error={fields.name} />
         <Input label="Email" name="email" type="email" autoComplete="email" error={fields.email} />
         <NewPasswordFields
@@ -76,6 +148,25 @@ export function SignUpForm() {
             setCountry(event.target.value);
           }}
           error={fields.country}
+        />
+        <Input label="Phone" name="phone" type="tel" autoComplete="tel" error={fields.phone} />
+        <Input
+          label="Your role"
+          name="job_title"
+          autoComplete="organization-title"
+          error={fields.job_title}
+        />
+        <Select
+          label="CVs you review each month"
+          name="monthly_cv_estimate"
+          options={MONTHLY_CV_ESTIMATES}
+          error={fields.monthly_cv_estimate}
+        />
+        <Select
+          label="How did you hear about us"
+          name="heard_from"
+          options={HEARD_FROM}
+          error={fields.heard_from}
         />
         <Checkbox
           name="accept_terms"
