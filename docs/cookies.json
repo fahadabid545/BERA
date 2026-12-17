@@ -82,5 +82,12 @@
     "purpose": "Stripe's hosted payment and billing pages set their own cookies on Stripe's own domain. Not set by our code.",
     "essential": true,
     "set_by": "outside our code"
+  },
+  {
+    "name": "google_signup_ticket",
+    "storage": "sessionStorage",
+    "purpose": "Holds the short-lived signed ticket from Sign in with Google while a new person chooses their account type and details. It stays in this browser tab, is removed when the account is created and is never put in an address.",
+    "essential": true,
+    "set_by": "our code"
   }
 ]

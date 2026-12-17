@@ -70,6 +70,7 @@ const ADMIN_PAGES: Record<string, readonly AdminRole[]> = {
   "/admin/operations/cost-versus-revenue": ["super"],
   "/admin/operations/discount-codes": ["super"],
   "/admin/operations/trial-codes": ["super"],
+  "/admin/operations/trial-requests": ["super"],
   "/admin/ai/chatbot": ["super"],
   "/admin/access": ["super"],
   "/admin/plans": ["super"],

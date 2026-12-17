@@ -66,6 +66,7 @@ KINDS_NAMED_IN_THE_TICKET = {
 # PaymentEvent: plans/tests/test_payment_events.py (TestAnotherCompany).
 # CheckoutAttempt: plans/tests/test_checkout.py (TestAnotherCompany).
 # BillingDetails, Invoice: plans/tests/test_invoices.py (TestBillingDetails, TestDownloading).
+# TrialRequest: plans/tests/test_trial_requests.py (TestAnotherCompany).
 # AnnouncementDismissal: announcements/tests/test_announcements.py (TestDismissing).
 # Feedback: feedback/tests/test_feedback.py (no company route reads it; TestCompanyData).
 # AgentChat, AgentMessage: assistant/tests/test_agent.py (TestChats, another company's chat).
@@ -88,6 +89,7 @@ REAL_MODELS_WITH_ISOLATION_TESTS: set[str] = {
     "PaymentEvent",
     "CheckoutAttempt",
     "BillingDetails",
+    "TrialRequest",
     "Invoice",
     "AnnouncementDismissal",
     "UsagePeriod",

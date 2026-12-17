@@ -191,3 +191,18 @@ class TestDeciding:
     def test_a_company_cannot_use_the_admin_routes(self, card_on, company):
         client, _ = signed_in(company)
         assert client.get(LIST).status_code in (401, 403)
+
+
+class TestAnotherCompany:
+    def test_a_company_never_sees_another_companys_request(self, card_on, company):
+        ask(company)
+        other = make_company()
+        client, _ = signed_in(other)
+        assert client.get(ASK).json() == {"status": None}
+
+    def test_asking_for_one_company_leaves_the_other_alone(self, card_on, company):
+        other = make_company()
+        ask(company)
+        ask(other)
+        assert TrialRequest.objects.filter(company=company).count() == 1
+        assert TrialRequest.objects.filter(company=other).count() == 1

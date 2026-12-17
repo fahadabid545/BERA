@@ -19,7 +19,7 @@ const TOKEN_LINK_PREFIXES = [
   // Google's redirect brings a one-time code in the address.
   "/login/google",
 ];
-const OTHER_PRIVATE_PREFIXES = ["/forgot-password", "/design"];
+const OTHER_PRIVATE_PREFIXES = ["/forgot-password", "/design", "/signup/google"];
 
 const isUnder = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);

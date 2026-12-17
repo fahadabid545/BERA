@@ -10,7 +10,7 @@ import { ACCOUNT_LINKS } from "@/components/website/links";
 import { ResendVerificationButton } from "@/components/website/ResendVerificationButton";
 import { TwoStepLogin } from "@/components/website/TwoStepLogin";
 import { postJson, type ApiError } from "@/lib/api";
-import { GOOGLE_TICKET_KEY } from "@/lib/googleSignup";
+import { saveGoogleTicket } from "@/lib/googleSignup";
 import { pageAfterLogin } from "@/lib/redirect";
 
 const EMAIL_NOT_VERIFIED = "email_not_verified";
@@ -40,9 +40,7 @@ export function LoginForm({ next, google }: { next?: string | string[]; google?:
     if (!result.ok) return setError(result.error);
     if (result.data.status === "signup_needed") {
       // Google vouches for the address; the next page asks what kind of account to create.
-      try {
-        sessionStorage.setItem(GOOGLE_TICKET_KEY, result.data.ticket);
-      } catch {
+      if (!saveGoogleTicket(result.data.ticket)) {
         return setError({
           code: "google_failed",
           message: "Please allow site storage and try again.",

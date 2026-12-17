@@ -36,6 +36,7 @@ describe("browser storage", () => {
       "lib/betaFeedbackDay.ts",
       "lib/hiddenColumns.ts",
       "lib/projectCardStyle.ts",
+      "lib/googleSignup.ts",
     ];
     const using = sourceFiles().filter((file) =>
       /localStorage|sessionStorage|indexedDB|document\.cookie/.test(readFileSync(file, "utf8")),
@@ -50,6 +51,12 @@ describe("browser storage", () => {
     const source = readFileSync(path.join(SOURCE, "lib", "publicChat.ts"), "utf8");
     const key = /STORAGE_KEY\s*=\s*"([^"]+)"/.exec(source)?.[1];
     expect(LIST.some((item) => item.storage === "localStorage" && item.name === key)).toBe(true);
+  });
+
+  it("the Google sign-up ticket key is on the list", () => {
+    const source = readFileSync(path.join(SOURCE, "lib", "googleSignup.ts"), "utf8");
+    const key = /STORAGE_KEY\s*=\s*"([^"]+)"/.exec(source)?.[1];
+    expect(LIST.some((item) => item.storage === "sessionStorage" && item.name === key)).toBe(true);
   });
 
   it("the beta feedback storage key is on the list", () => {

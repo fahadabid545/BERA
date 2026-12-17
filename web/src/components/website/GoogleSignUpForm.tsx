@@ -11,16 +11,8 @@ import {
 import { GOOGLE_BASE } from "@/components/website/GoogleButton";
 import { ACCOUNT_LINKS } from "@/components/website/links";
 import { postJson, type ApiError } from "@/lib/api";
-import { GOOGLE_TICKET_KEY } from "@/lib/googleSignup";
+import { clearGoogleTicket, readGoogleTicket } from "@/lib/googleSignup";
 import { pageAfterLogin } from "@/lib/redirect";
-
-function savedTicket(): string | null {
-  try {
-    return sessionStorage.getItem(GOOGLE_TICKET_KEY);
-  } catch {
-    return null;
-  }
-}
 
 /** Finishes a sign-up that Google started: the address is already confirmed, so the person
  * only says what kind of account they want. */
@@ -31,7 +23,7 @@ export function GoogleSignUpForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const ticket = savedTicket();
+    const ticket = readGoogleTicket();
     if (!ticket) {
       return setError({
         code: "google_signup_expired",
@@ -48,11 +40,7 @@ export function GoogleSignUpForm() {
       setSending(false);
       return setError(result.error);
     }
-    try {
-      sessionStorage.removeItem(GOOGLE_TICKET_KEY);
-    } catch {
-      // Nothing to clear when storage is blocked.
-    }
+    clearGoogleTicket();
     router.push(pageAfterLogin(undefined));
   }
 
