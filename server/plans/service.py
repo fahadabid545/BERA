@@ -7,6 +7,7 @@ from django.db import transaction
 
 from audit.service import record
 from core.errors import AppError
+from platform_settings.service import get_setting
 
 from .models import PendingPlanChange, Plan
 from .subscribers import subscriber_count
@@ -67,6 +68,21 @@ def _refuse_if_incomplete_and_active(values):
         )
 
 
+def _refuse_if_too_many_active(values, *, plan_id=None):
+    """Only a few plans may be on sale together, so the pricing page stays a simple choice."""
+    if values.get("status") != Plan.Status.ACTIVE:
+        return
+    others = active_plans().exclude(pk=plan_id).count()
+    limit = get_setting("plans.max_active")
+    if others >= limit:
+        raise AppError(
+            "too_many_active_plans",
+            f"Only {limit} plans can be active at once. Hide or archive one first.",
+            status_code=409,
+            fields={"status": "Hide or archive another plan first."},
+        )
+
+
 def _values_of(plan):
     return {name: getattr(plan, name) for name in EDITABLE_FIELDS}
 
@@ -79,6 +95,7 @@ def active_plans():
 def create_plan(admin, values):
     values = {"status": Plan.Status.HIDDEN, **values}
     _refuse_if_incomplete_and_active({**{n: None for n in EDITABLE_FIELDS}, **values})
+    _refuse_if_too_many_active(values)
     with transaction.atomic():
         plan = Plan.objects.create(**values)
         record(
@@ -101,6 +118,7 @@ def update_plan(admin, plan_id, values, *, reason, apply=None):
         if not changed:
             raise AppError("nothing_changed", CHANGE_NOTHING, status_code=400)
         _refuse_if_incomplete_and_active({**before, **changed})
+        _refuse_if_too_many_active({**before, **changed}, plan_id=plan.pk)
 
         waits = (
             subscriber_count(plan) > 0

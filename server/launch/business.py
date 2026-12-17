@@ -12,7 +12,6 @@ from platform_settings.service import get_setting
 
 from .results import item, not_ok, ok
 
-REQUIRED_PLANS = ("Starter", "Growth", "Scale")
 ENOUGH_SUPER_ADMINS = 2
 RESET_KIND = "admin.company_two_step_off"
 
@@ -45,21 +44,22 @@ def super_admins(_context):
     return item(2, "At least two active super admins", [part])
 
 
-def _plan_problems(name):
-    found = list(active_plans().filter(name=name))
-    if len(found) != 1:
-        return [f"{name}: {len(found)} active plans with this name (needs exactly one)."]
-    plan = found[0]
-    problems = [f"{name}: {number} is not filled in." for number in missing_for_active(plan)]
+def _plan_problems(plan):
+    problems = [f"{plan.name}: {number} is not filled in." for number in missing_for_active(plan)]
     if plan.price_usd is None or plan.price_usd <= 0:
-        problems.append(f"{name}: no price in US dollars.")
+        problems.append(f"{plan.name}: no price in US dollars.")
     return problems
 
 
 def plans(_context):
-    problems = [problem for name in REQUIRED_PLANS for problem in _plan_problems(name)]
-    parts = [not_ok(problem) for problem in problems] or [ok("All three plans are ready.")]
-    return item(3, "Starter, Growth and Scale are active with prices and numbers", parts)
+    wanted = get_setting("plans.max_active")
+    active = list(active_plans())
+    problems = []
+    if len(active) != wanted:
+        problems.append(f"{len(active)} active plans; the pricing page needs exactly {wanted}.")
+    problems += [problem for plan in active for problem in _plan_problems(plan)]
+    parts = [not_ok(problem) for problem in problems] or [ok(f"All {wanted} plans are ready.")]
+    return item(3, "The plans on sale are active with prices and numbers", parts)
 
 
 def pricing_page(_context):

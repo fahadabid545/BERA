@@ -414,6 +414,8 @@ SETTINGS = [
     SettingDefinition("inbox.keep_days", 30, whole_number(1, 365)),
     # How long the server waits for Google when signing someone in (see signin/google.py).
     SettingDefinition("signin.google_timeout_seconds", 10, whole_number(1, 60)),
+    # How many plans can be on sale at once (see plans/service.py): the pricing page shows two.
+    SettingDefinition("plans.max_active", 2, whole_number(1, 6)),
     # How long a new Google user has to say what kind of account they want (signin/google.py).
     SettingDefinition("signin.google_signup_ticket_seconds", 900, whole_number(60, 3600)),
     # The letters before a project's number on its card (see projects/models.py).

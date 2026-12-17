@@ -54,12 +54,11 @@ def subscribers(count):
 
 
 class TestTheStartingPlans:
-    def test_three_plans_exist_hidden_with_the_agreed_prices_and_cv_counts(self):
-        starter, growth, scale = Plan.objects.order_by("display_order")
+    def test_two_plans_exist_hidden_with_the_agreed_prices_and_cv_counts(self):
+        starter, growth = Plan.objects.order_by("display_order")
         assert (starter.cvs_per_month, starter.price_pkr) == (250, Decimal("3000.00"))
         assert (growth.cvs_per_month, growth.price_pkr) == (500, Decimal("5000.00"))
-        assert (scale.cvs_per_month, scale.price_pkr) == (None, Decimal("7000.00"))
-        for plan in (starter, growth, scale):
+        for plan in (starter, growth):
             assert plan.status == "hidden" and plan.price_usd is None
             assert plan.max_projects is None
 
@@ -94,6 +93,38 @@ class TestTheStartingPlans:
             "active",
             Decimal("9.99"),
         )
+
+
+class TestOnlyTwoPlansOnSale:
+    def test_a_third_active_plan_is_refused(self, boss):
+        client, _ = boss
+        create(client, name="One", display_order=1)
+        create(client, name="Two", display_order=2)
+        response = create(client, name="Three", display_order=3)
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "too_many_active_plans"
+        assert not Plan.objects.filter(name="Three").exists()
+
+    def test_a_hidden_plan_can_be_made_active_only_when_there_is_room(self, boss):
+        client, _ = boss
+        create(client, name="One")
+        create(client, name="Two")
+        extra = create(client, name="Three", status="hidden").json()["id"]
+        assert edit(client, extra, status="active").status_code == 409
+
+    def test_hiding_one_makes_room_for_another(self, boss):
+        client, _ = boss
+        first = create(client, name="One").json()["id"]
+        create(client, name="Two")
+        extra = create(client, name="Three", status="hidden").json()["id"]
+        assert edit(client, first, status="hidden").status_code == 200
+        assert edit(client, extra, status="active").status_code == 200
+
+    def test_an_active_plan_can_still_be_edited_when_two_are_active(self, boss):
+        client, _ = boss
+        first = create(client, name="One").json()["id"]
+        create(client, name="Two")
+        assert edit(client, first, name="Renamed").status_code == 200
 
 
 class TestCreatingAndListing:

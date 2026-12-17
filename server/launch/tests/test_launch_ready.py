@@ -85,7 +85,7 @@ def ready(settings, monkeypatch, folder, machine):
     settings.WEB_BASE_URL = "https://app.example.test"
     boss = make_admin_user(role="super")
     make_admin_user(role="super")
-    for number, name in enumerate(("Starter", "Growth", "Scale"), start=1):
+    for number, name in enumerate(("Starter", "Growth"), start=1):
         Plan.objects.create(
             name=name,
             status="active",
@@ -184,7 +184,7 @@ class TestAccounts:
 
 
 class TestPlans:
-    @pytest.mark.parametrize("name", ["Starter", "Growth", "Scale"])
+    @pytest.mark.parametrize("name", ["Starter", "Growth"])
     def test_a_plan_that_is_not_active_fails(self, ready, name):
         Plan.objects.filter(name=name).update(status="hidden")
         assert report(ready)[3].status == NOT_OK
@@ -194,15 +194,15 @@ class TestPlans:
         assert report(ready)[3].status == NOT_OK
 
     def test_no_price_in_dollars_fails(self, ready):
-        Plan.objects.filter(name="Scale").update(price_usd=None)
+        Plan.objects.filter(name="Growth").update(price_usd=None)
         assert report(ready)[3].status == NOT_OK
 
     def test_a_missing_plan_fails(self, ready):
-        Plan.objects.filter(name="Scale").delete()
+        Plan.objects.filter(name="Growth").delete()
         assert report(ready)[3].status == NOT_OK
 
-    def test_two_active_plans_with_one_name_fail(self, ready):
-        Plan.objects.create(name="Starter", status="active", price_usd=Decimal("1"))
+    def test_a_third_active_plan_fails(self, ready):
+        Plan.objects.create(name="Extra", status="active", price_usd=Decimal("1"))
         assert report(ready)[3].status == NOT_OK
 
     def test_the_pricing_page_shows_the_active_plans_and_their_prices(self, ready):

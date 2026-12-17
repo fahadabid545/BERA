@@ -175,4 +175,5 @@ class TestTheCompanyCountryIsLocked:
             and issubclass(value, serializers.serializers.Serializer)
             and "country" in value().fields
         }
-        assert accepting == {"SignUpSerializer"}
+        # Only the sign-up forms (a password one and the shared profile it builds on).
+        assert accepting == {"AccountProfileSerializer", "SignUpSerializer"}

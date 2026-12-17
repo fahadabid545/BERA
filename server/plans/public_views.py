@@ -3,6 +3,7 @@ from rest_framework.response import Response
 
 from companies.country_detection import detect_country
 from core.permissions import PublicAccess
+from platform_settings.service import get_setting
 
 from .pricing import charge_price, price_for
 from .service import active_plans
@@ -36,5 +37,5 @@ def describe_for_visitor(plan, country):
 @permission_classes([PublicAccess])  # the pricing page is shown before there is an account
 def public_plans(request):
     country = detect_country(request)
-    plans = active_plans().order_by("display_order", "id")
+    plans = active_plans().order_by("display_order", "id")[: get_setting("plans.max_active")]
     return Response([describe_for_visitor(plan, country) for plan in plans])
