@@ -377,13 +377,11 @@ describe("coming back from Google", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("shows the server's words when Google's address has no account", async () => {
-    stubServer({
-      google: refusal("google_no_account", "There is no Bera account for this Google address."),
-    });
+  it("sends a new Google address on to finish sign-up, keeping the ticket in this tab only", async () => {
+    stubServer({ google: { body: { status: "signup_needed", ticket: "fake-ticket" } } });
     await comeBack();
-    expect((await screen.findByRole("alert")).textContent).toContain("no Bera account");
-    expect(push).not.toHaveBeenCalled();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/signup/google"));
+    expect(sessionStorage.getItem("google_signup_ticket")).toBe("fake-ticket");
   });
 
   it("shows the plain login form, asking the server nothing, when there is no code", async () => {

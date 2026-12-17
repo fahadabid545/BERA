@@ -5,22 +5,23 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button, Input, TextLink } from "@/components/ui";
 import { AuthenticatorSetup } from "@/components/website/AuthenticatorSetup";
+import { GOOGLE_BASE, GoogleButton } from "@/components/website/GoogleButton";
 import { ACCOUNT_LINKS } from "@/components/website/links";
 import { ResendVerificationButton } from "@/components/website/ResendVerificationButton";
 import { TwoStepLogin } from "@/components/website/TwoStepLogin";
-import { getJson, postJson, type ApiError } from "@/lib/api";
-import { navigateTo } from "@/lib/navigation";
+import { postJson, type ApiError } from "@/lib/api";
+import { GOOGLE_TICKET_KEY } from "@/lib/googleSignup";
 import { pageAfterLogin } from "@/lib/redirect";
 
 const EMAIL_NOT_VERIFIED = "email_not_verified";
 const SETUP_BASE = "/api/auth/company/login/two-step/setup/";
 
 type LoginReply =
-  { status: "ok" } | { status: "two_step_required" | "two_step_setup_required"; challenge: string };
+  | { status: "ok" }
+  | { status: "two_step_required" | "two_step_setup_required"; challenge: string }
+  | { status: "signup_needed"; ticket: string };
 /** Where the login is when the password alone did not finish it. */
 type Pending = { step: "code" | "setup"; challenge: string };
-
-const GOOGLE_BASE = "/api/auth/company/google/";
 
 /** What Google's redirect brought back, finished on the server like a password login. */
 export type GoogleReturn = { code: string; state: string };
@@ -31,13 +32,24 @@ export function LoginForm({ next, google }: { next?: string | string[]; google?:
   const [error, setError] = useState<ApiError | null>(null);
   const [typedEmail, setTypedEmail] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
-  const [googleOn, setGoogleOn] = useState(false);
   const signedIn = () => router.push(pageAfterLogin(next));
 
   function continueWith(result: Awaited<ReturnType<typeof postJson<LoginReply>>>) {
     if (result.ok && result.data.status === "ok") return signedIn();
     setSending(false);
     if (!result.ok) return setError(result.error);
+    if (result.data.status === "signup_needed") {
+      // Google vouches for the address; the next page asks what kind of account to create.
+      try {
+        sessionStorage.setItem(GOOGLE_TICKET_KEY, result.data.ticket);
+      } catch {
+        return setError({
+          code: "google_failed",
+          message: "Please allow site storage and try again.",
+        });
+      }
+      return router.push("/signup/google");
+    }
     if (result.data.status === "two_step_required") {
       setPending({ step: "code", challenge: result.data.challenge });
     } else if (result.data.status === "two_step_setup_required") {
@@ -67,22 +79,6 @@ export function LoginForm({ next, google }: { next?: string | string[]; google?:
     void postJson<LoginReply>(GOOGLE_BASE, google).then(continueWith);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [google?.code, google?.state]);
-
-  // The button shows only when the server has the keys.
-  useEffect(() => {
-    void getJson<{ enabled: boolean }>(`${GOOGLE_BASE}status/`).then((result) =>
-      setGoogleOn(result.ok && result.data.enabled),
-    );
-  }, []);
-
-  async function startGoogle() {
-    setSending(true);
-    setError(null);
-    const result = await postJson<{ url: string }>(`${GOOGLE_BASE}start/`, {});
-    if (result.ok) return navigateTo(result.data.url);
-    setSending(false);
-    setError(result.error);
-  }
 
   if (pending?.step === "code") {
     return (
@@ -127,11 +123,17 @@ export function LoginForm({ next, google }: { next?: string | string[]; google?:
         <Button type="submit" disabled={sending}>
           Log in
         </Button>
-        {googleOn && (
-          <Button type="button" variant="secondary" disabled={sending} onClick={startGoogle}>
-            Continue with Google
-          </Button>
-        )}
+        <GoogleButton
+          disabled={sending}
+          onStarting={() => {
+            setSending(true);
+            setError(null);
+          }}
+          onFailed={(failure) => {
+            setSending(false);
+            setError(failure);
+          }}
+        />
       </div>
       <div className="page-links">
         <TextLink href={ACCOUNT_LINKS.forgotPassword.href}>Forgot password?</TextLink>

@@ -18,13 +18,13 @@ MAX_NAME_LENGTH = 200
 MAX_TOKEN_LENGTH = 200
 
 
-class SignUpSerializer(StrictSerializer):
+class AccountProfileSerializer(StrictSerializer):
+    """What every new account says about itself, whether it signs up with a password or Google."""
+
     account_type = serializers.ChoiceField(choices=ACCOUNT_TYPES)
     # A personal account has no company name: it is filled in from the person's own name.
     company_name = SafeTextField(max_length=MAX_NAME_LENGTH, required=False, allow_blank=True)
     name = SafeTextField(max_length=MAX_NAME_LENGTH)
-    email = serializers.EmailField(max_length=MAX_EMAIL_LENGTH)
-    password = PasswordField()
     country = serializers.ChoiceField(
         choices=[*COUNTRY_CODES, OTHER_COUNTRY], default=OTHER_COUNTRY
     )
@@ -59,6 +59,11 @@ class SignUpSerializer(StrictSerializer):
         if accepted is not True:
             raise serializers.ValidationError("Accept the Terms and Privacy Policy to continue.")
         return accepted
+
+
+class SignUpSerializer(AccountProfileSerializer):
+    email = serializers.EmailField(max_length=MAX_EMAIL_LENGTH)
+    password = PasswordField()
 
 
 class VerifyEmailSerializer(StrictSerializer):

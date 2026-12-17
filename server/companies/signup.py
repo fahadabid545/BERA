@@ -12,6 +12,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core import rate_limits
+from core.errors import AppError
 from core.field_protection import normalize_email
 from emailing.links import build_link
 from emailing.service import send_email
@@ -31,6 +32,31 @@ def sign_up(*, company_name, name, email, password, country, **profile):
         company_name, name, email, password, country, profile
     ):
         _notify_existing_person(email, password)
+
+
+def sign_up_with_google(*, email, name, country, company_name, **profile):
+    """Creates the account for an address Google has confirmed: no password to choose, and no
+    verification mail, since Google already vouched for the address. Returns the owner."""
+    email = normalize_email(email)
+    try:
+        with transaction.atomic():
+            _, owner = create_company_with_owner(
+                company_name=company_name,
+                country=country,
+                owner_name=name,
+                owner_email=email,
+                password=None,
+                email_verified=True,
+                terms_accepted_at=timezone.now(),
+                profile=profile,
+            )
+    except IntegrityError as error:
+        raise AppError(
+            "google_failed",
+            "Signing in with Google did not work. Please try again.",
+            status_code=400,
+        ) from error
+    return owner
 
 
 def _email_is_taken(email):

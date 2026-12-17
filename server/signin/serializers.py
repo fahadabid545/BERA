@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from companies.serializers import AccountProfileSerializer
 from core.passwords import PasswordTextField
 from core.validation import StrictSerializer
 
@@ -45,3 +46,9 @@ class GoogleCodeSerializer(StrictSerializer):
             if isinstance(data, dict) and name in data and not isinstance(data[name], str):
                 raise serializers.ValidationError({name: ["Enter text."]})
         return super().to_internal_value(data)
+
+
+class GoogleSignUpSerializer(AccountProfileSerializer):
+    """A new Google user's choices: the ticket proves the address, nothing else is trusted."""
+
+    ticket = serializers.CharField(max_length=2048, trim_whitespace=False)

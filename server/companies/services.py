@@ -28,7 +28,10 @@ def create_company_with_owner(
         email_verified=email_verified,
         terms_accepted_at=terms_accepted_at,
     )
-    owner.set_password(password)
+    if password is None:
+        owner.set_unusable_password()  # signed up with Google: no password until they set one
+    else:
+        owner.set_password(password)
     owner.save()
     return company, owner
 

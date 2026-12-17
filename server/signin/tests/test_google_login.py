@@ -125,12 +125,14 @@ class TestSigningIn:
         client, _ = started()
         assert finish(client).status_code == 200
 
-    def test_google_never_creates_an_account(self, google_says):
+    def test_a_new_address_gets_a_ticket_and_no_account_yet(self, google_says):
         google_says["profile"] = {"email": "nobody@example.test", "email_verified": True}
         before = CompanyUser.objects.count()
         client, _ = started()
         response = finish(client)
-        assert response.status_code == 400 and error_code(response) == "google_no_account"
+        body = response.json()
+        assert response.status_code == 200 and body["status"] == "signup_needed"
+        assert google.email_from_signup_ticket(body["ticket"]) == "nobody@example.test"
         assert CompanyUser.objects.count() == before and Session.objects.count() == 0
 
     def test_an_address_google_has_not_confirmed_is_refused(self, google_says):
@@ -221,3 +223,85 @@ class TestTheSameChecksAsAPassword:
         response = finish(client)
         assert response.json()["status"] == "two_step_required"
         assert Session.objects.count() == 0
+
+
+SIGNUP = "/api/auth/company/google/signup/"
+
+
+def signup_body(ticket, **changes):
+    body = {
+        "ticket": ticket,
+        "account_type": "business",
+        "company_name": "Fake Google Ltd",
+        "industry": "technology",
+        "company_size": "11-50",
+        "name": "Fake Person",
+        "country": "DE",
+        "accept_terms": True,
+    }
+    return {**body, **changes}
+
+
+NEW_EMAIL = "new.person@example.test"
+
+
+def ticket_for(email=NEW_EMAIL):
+    return google.make_signup_ticket(email)
+
+
+class TestSigningUpWithGoogle:
+    def test_it_creates_a_verified_account_and_signs_in(self):
+        response = APIClient().post(SIGNUP, signup_body(ticket_for()), format="json")
+        assert response.status_code == 200 and response.json() == {"status": "ok"}
+        person = CompanyUser.objects.get(email="new.person@example.test")
+        assert person.email_verified and person.role == "owner"
+        assert not person.check_password("anything")
+        assert (person.company.account_type, person.company.name) == ("business", "Fake Google Ltd")
+        assert Session.objects.get().user_id == person.pk
+
+    def test_a_personal_account_takes_the_persons_name(self):
+        body = signup_body(ticket_for(), account_type="personal", company_name="")
+        assert APIClient().post(SIGNUP, body, format="json").status_code == 200
+        company = Company.objects.get(users__email=NEW_EMAIL)
+        assert (company.account_type, company.name) == ("personal", "Fake Person")
+
+    def test_a_business_needs_its_details(self):
+        body = signup_body(ticket_for(), industry="")
+        response = APIClient().post(SIGNUP, body, format="json")
+        assert response.status_code == 400 and "industry" in response.json()["error"]["fields"]
+        assert not CompanyUser.objects.filter(email=NEW_EMAIL).exists()
+
+    def test_terms_must_be_accepted(self):
+        body = signup_body(ticket_for(), accept_terms=False)
+        assert APIClient().post(SIGNUP, body, format="json").status_code == 400
+
+    def test_a_forged_ticket_is_refused(self):
+        response = APIClient().post(SIGNUP, signup_body("forged"), format="json")
+        assert error_code(response) == "google_signup_expired"
+        assert not CompanyUser.objects.filter(email=NEW_EMAIL).exists()
+
+    def test_an_old_ticket_is_refused(self):
+        ticket = ticket_for()
+        with override_settings(), pytest.MonkeyPatch.context() as patch:
+            patch.setattr(google.signing, "loads", _expired)
+            response = APIClient().post(SIGNUP, signup_body(ticket), format="json")
+        assert error_code(response) == "google_signup_expired"
+
+    def test_an_address_that_got_an_account_meanwhile_is_refused(self):
+        owner(email="new.person@example.test")
+        response = APIClient().post(SIGNUP, signup_body(ticket_for()), format="json")
+        assert error_code(response) == "google_failed"
+        assert CompanyUser.objects.filter(email=NEW_EMAIL).count() == 1
+
+    def test_the_email_cannot_be_chosen_in_the_body(self):
+        body = signup_body(ticket_for(), email="other@example.test")
+        assert APIClient().post(SIGNUP, body, format="json").status_code == 400
+
+    def test_it_is_off_without_the_keys(self):
+        with override_settings(GOOGLE_CLIENT_ID=""):
+            response = APIClient().post(SIGNUP, signup_body(ticket_for()), format="json")
+        assert response.status_code == 404
+
+
+def _expired(*args, **kwargs):
+    raise google.signing.SignatureExpired("too old")

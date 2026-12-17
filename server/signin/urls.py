@@ -8,6 +8,7 @@ urlpatterns = [
     path("company/login/", views.login_company),
     path("company/google/status/", google_views.google_status),
     path("company/google/start/", google_views.google_start),
+    path("company/google/signup/", google_views.google_signup),
     path("company/google/", google_views.google_login),
     path("company/me/", views.company_me),
     path("company/status/", views.company_status),

@@ -29,7 +29,7 @@ function stubServer({ country, signUp }: { country?: Reply; signUp?: Reply }) {
 
 function signUpCalls(fetchMock: ReturnType<typeof stubServer>) {
   return fetchMock.mock.calls.filter(
-    ([path]) => !String(path).endsWith("/country/") && !String(path).endsWith("/password-check/"),
+    ([path]) => !/\/(country|password-check|status)\/$/.test(String(path)),
   );
 }
 

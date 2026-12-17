@@ -1,8 +1,9 @@
 """Signing in with Google (the authorization-code flow, all on the server).
 
-Google only vouches for an email address. It never creates an account: the address must already
-belong to a Bera person, who then goes through the same checks (blocked, suspended company,
-two-step) as with a password. The feature is off until `GOOGLE_CLIENT_ID` and
+Google only vouches for an email address. An address that already belongs to a Bera person goes
+through the same checks (blocked, suspended company, two-step) as with a password. A new address
+gets a short-lived signed ticket instead, and the person then says what kind of account they
+want before it is created (see `google_signup`). The feature is off until `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET` are set.
 """
 
@@ -11,6 +12,7 @@ from urllib.parse import urlencode
 
 import httpx
 from django.conf import settings
+from django.core import signing
 
 from companies.models import CompanyUser
 from core.errors import AppError
@@ -21,6 +23,7 @@ AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 STATE_SECONDS = 600
+TICKET_SALT = "google-signup"
 
 
 def enabled():
@@ -88,12 +91,22 @@ def confirmed_email(code):
 
 
 def person_for(email):
-    person = CompanyUser.objects.filter(email=email).select_related("company").first()
-    if person is None:
+    """The existing person with this address, or None when Google is vouching for a new one."""
+    return CompanyUser.objects.filter(email=email).select_related("company").first()
+
+
+def make_signup_ticket(email):
+    return signing.dumps({"email": email}, salt=TICKET_SALT)
+
+
+def email_from_signup_ticket(ticket):
+    """The address a ticket vouches for; an error when it is forged, altered or too old."""
+    try:
+        age = get_setting("signin.google_signup_ticket_seconds")
+        return signing.loads(ticket, salt=TICKET_SALT, max_age=age)["email"]
+    except (signing.BadSignature, KeyError) as error:
         raise AppError(
-            "google_no_account",
-            f"There is no {get_setting('general.app_name')} account for this Google address. "
-            "Sign up with your email first.",
+            "google_signup_expired",
+            "This sign-up took too long. Please start again with Google.",
             status_code=400,
-        )
-    return person
+        ) from error
