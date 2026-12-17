@@ -11,8 +11,9 @@ import { GoogleButton } from "@/components/website/GoogleButton";
 import { NewPasswordFields } from "@/components/website/NewPasswordFields";
 import { ACCOUNT_LINKS } from "@/components/website/links";
 import { postJson, type ApiError } from "@/lib/api";
+import { pageAfterLogin } from "@/lib/redirect";
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { next?: string | string[] }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
@@ -32,6 +33,10 @@ export function SignUpForm() {
     else setError(result.error);
   }
 
+  // Someone who came to ask for a free trial returns to the page they wanted after logging in.
+  const loginAddress = next
+    ? `${ACCOUNT_LINKS.logIn.href}?next=${encodeURIComponent(pageAfterLogin(next))}`
+    : ACCOUNT_LINKS.logIn.href;
   const fields = error?.fields ?? {};
   // A mistake that belongs to no field (such as "too many attempts") is shown above the button.
   const generalError = error && Object.keys(fields).length === 0 ? error.message : null;
@@ -83,7 +88,7 @@ export function SignUpForm() {
         onOpenChange={(open) => !open && setDoneMessage(null)}
         title="Check your email"
         description={doneMessage ?? undefined}
-        actions={<ButtonLink href={ACCOUNT_LINKS.logIn.href}>Log in</ButtonLink>}
+        actions={<ButtonLink href={loginAddress}>Log in</ButtonLink>}
       />
     </>
   );

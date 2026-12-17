@@ -6,6 +6,7 @@ from . import card_views, checkout_views, discount_views, invoice_views, renewal
 
 urlpatterns = [
     path("code/", discount_views.CheckCode.as_view()),
+    path("trial/request/", trial_views.RequestTrial.as_view()),
     path("trial/redeem/", trial_views.RedeemTrialCode.as_view()),
     path("beta/redeem/", free_access_views.RedeemBetaCode.as_view()),
     path("checkout/", checkout_views.CheckoutView.as_view()),

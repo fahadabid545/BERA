@@ -411,3 +411,18 @@ class TestAdminTwoStepIsAlwaysOn:
         reply = save(boss[0], {"security.admin_two_step_required": False})
         assert reply.status_code == 400
         assert "admin_two_step" not in boss[0].get(URL).json()
+
+
+class TestTheTrialCardSwitch:
+    def test_the_switch_is_off_by_default_and_listed_on_its_own_page(self, boss):
+        listing = items(boss[0].get(URL + "?page=trials"))
+        assert list(listing) == ["trials.request_card_enabled"]
+        assert listing["trials.request_card_enabled"]["value"] is False
+
+    def test_switching_it_on_shows_the_card_at_once_and_off_hides_it(self, boss):
+        public = APIClient()
+        assert public.get("/api/plans/trial-offer/").json() == {"enabled": False}
+        assert save(boss[0], {"trials.request_card_enabled": True}).status_code == 200
+        assert public.get("/api/plans/trial-offer/").json() == {"enabled": True}
+        assert save(boss[0], {"trials.request_card_enabled": False}).status_code == 200
+        assert public.get("/api/plans/trial-offer/").json() == {"enabled": False}

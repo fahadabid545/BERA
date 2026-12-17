@@ -277,6 +277,7 @@ describe("Advanced section", () => {
         "/admin/operations/cost-versus-revenue",
         "/admin/operations/discount-codes",
         "/admin/operations/trial-codes",
+        "/admin/operations/trial-requests",
       ].sort(),
     );
     expect(blockedAdminHrefs("super")).toEqual([]);

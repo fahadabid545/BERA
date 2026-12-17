@@ -503,6 +503,9 @@ SETTINGS = [
     SettingDefinition("trials.max_days", 90, whole_number(1, 365)),
     SettingDefinition("trials.max_cv_limit", 10000, whole_number(1, 1_000_000)),
     SettingDefinition("trials.ending_notice_days", 3, whole_number(1, 30)),
+    # Whether the pricing page shows the free-trial card (see plans/trial_requests.py). Off until
+    # the owner switches it on.
+    SettingDefinition("trials.request_card_enabled", False, yes_or_no),
     SettingDefinition("rate_limits.code_attempts_per_hour", 10, whole_number(1, 1000)),
     # The website chatbot (see chatbot/): off until a super admin turns it on. The model is empty
     # until one is chosen. Its knowledge documents are public product information only.

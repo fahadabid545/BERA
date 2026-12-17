@@ -19,8 +19,8 @@ describe("AuthCard", () => {
     expect(card.textContent).toBe("Fake content");
   });
 
-  it("frames the sign up page", () => {
-    render(<SignUpPage />);
+  it("frames the sign up page", async () => {
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sign up");
   });
 

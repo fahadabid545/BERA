@@ -5,6 +5,7 @@ from companies.country_detection import detect_country
 from core.permissions import PublicAccess
 from platform_settings.service import get_setting
 
+from . import trial_requests
 from .pricing import charge_price, price_for
 from .service import active_plans
 
@@ -39,3 +40,10 @@ def public_plans(request):
     country = detect_country(request)
     plans = active_plans().order_by("display_order", "id")[: get_setting("plans.max_active")]
     return Response([describe_for_visitor(plan, country) for plan in plans])
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([PublicAccess])  # the pricing page decides whether to show the trial card
+def trial_offer(request):
+    return Response({"enabled": trial_requests.offer_is_on()})

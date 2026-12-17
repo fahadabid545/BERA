@@ -186,6 +186,10 @@ describe("Choose plan", () => {
   it("asks the server for the plans and for the sign-in status, nothing else", async () => {
     const asked = show([STARTER]);
     await screen.findByLabelText("Fake Starter");
-    expect(asked.sort()).toEqual(["/api/auth/company/status/", "/api/plans/"]);
+    expect(asked.sort()).toEqual([
+      "/api/auth/company/status/",
+      "/api/plans/",
+      "/api/plans/trial-offer/",
+    ]);
   });
 });

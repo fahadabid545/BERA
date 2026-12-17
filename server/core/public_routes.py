@@ -51,6 +51,12 @@ PUBLIC_ROUTES = [
         "never listed, and it returns no subscriber counts or internal fields.",
     ),
     PublicRoute(
+        route="api/plans/trial-offer/",
+        category="website",
+        reason="The public pricing page asks, before an account exists, whether the free-trial "
+        "card is switched on. It answers yes or no and holds no account data.",
+    ),
+    PublicRoute(
         route="api/legal/",
         category="website",
         reason="The public Terms and Privacy pages show the platform's legal text to visitors "
@@ -123,9 +129,17 @@ PUBLIC_ROUTES = [
         route="api/auth/company/google/",
         category="login",
         reason="Finishes a Google sign-in: the address Google confirms for the one-time code, "
-        "tied to this browser by the state cookie, is the credential. It never creates an "
-        "account, applies the same checks and two-step as a password, and is limited like a "
-        "login.",
+        "tied to this browser by the state cookie, is the credential. For a known address it "
+        "applies the same checks and two-step as a password; for a new one it only returns a "
+        "short-lived signed ticket and creates nothing. It is limited like a login.",
+    ),
+    PublicRoute(
+        route="api/auth/company/google/signup/",
+        category="login",
+        reason="Finishes a Google sign-up before there is a session. The signed, short-lived "
+        "ticket from Google's confirmation is the credential and fixes the email address; the "
+        "person only chooses the account type and details and accepts the terms. It is "
+        "limited like a login.",
     ),
     PublicRoute(
         route="api/auth/company/login/two-step/",

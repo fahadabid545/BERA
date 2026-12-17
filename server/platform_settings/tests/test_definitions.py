@@ -160,6 +160,7 @@ EXPECTED_DEFAULTS = {
     "signin.google_timeout_seconds": 10,
     "signin.google_signup_ticket_seconds": 900,
     "plans.max_active": 2,
+    "trials.request_card_enabled": False,
     "inbox.page_size": 20,
     "inbox.keep_days": 30,
     "candidates.board_column_size": 25,

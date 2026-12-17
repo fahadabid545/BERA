@@ -8,6 +8,7 @@ import { money, type Money } from "@/lib/money";
 
 import { ACCOUNT_LINKS } from "./links";
 import { Reveal } from "./Reveal";
+import { TrialCard } from "./TrialCard";
 import type { Tint } from "./SceneTiles";
 
 const PLANS_URL = "/api/plans/";
@@ -51,15 +52,16 @@ function limitsOf(plan: PublicPlan): string[] {
 export function PricingPlans() {
   const [plans, setPlans] = useState<PublicPlan[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [signedIn, setSignedIn] = useState(false);
+  const [visitor, setVisitor] = useState<"signed_out" | "owner" | "other">("signed_out");
 
   useEffect(() => {
     getJson<PublicPlan[]>(PLANS_URL).then((result) => {
       if (result.ok) setPlans(result.data);
       else setProblem(result.error.message);
     });
-    getJson<{ signed_in: boolean }>(STATUS_URL).then((result) => {
-      if (result.ok) setSignedIn(result.data.signed_in);
+    getJson<{ signed_in: boolean; can_pay: boolean }>(STATUS_URL).then((result) => {
+      if (!result.ok || !result.data.signed_in) return;
+      setVisitor(result.data.can_pay ? "owner" : "other");
     });
   }, []);
 
@@ -67,7 +69,7 @@ export function PricingPlans() {
   if (plans === null) return null;
   if (plans.length === 0) return <p role="status">{NO_PLANS}</p>;
 
-  const destination = signedIn ? BILLING_ADDRESS : ACCOUNT_LINKS.signUp.href;
+  const destination = visitor !== "signed_out" ? BILLING_ADDRESS : ACCOUNT_LINKS.signUp.href;
   return (
     <>
       <header className="page-title-block">
@@ -103,6 +105,7 @@ export function PricingPlans() {
             <ButtonLink href={destination}>Choose plan</ButtonLink>
           </Card>
         ))}
+        <TrialCard visitor={visitor} tint={TINTS[plans.length % TINTS.length]} />
       </Reveal>
     </>
   );

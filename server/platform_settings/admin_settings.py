@@ -65,6 +65,7 @@ PAGES = {
         "beta.max_access_days",
         "beta.max_code_uses",
     ],
+    "trials": ["trials.request_card_enabled"],
     "rate_limits": sorted(key for key in DEFINITIONS if key.startswith("rate_limits.")),
     "security": [
         "tokens.access_minutes",

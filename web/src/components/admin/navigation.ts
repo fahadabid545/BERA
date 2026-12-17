@@ -52,6 +52,7 @@ export const ADMIN_NAVIGATION: readonly NavigationItem<AdminRole>[] = [
       },
       { label: "Discount codes", href: "/admin/operations/discount-codes", roles: SUPER_ONLY },
       { label: "Trial codes", href: "/admin/operations/trial-codes", roles: SUPER_ONLY },
+      { label: "Trial requests", href: "/admin/operations/trial-requests", roles: SUPER_ONLY },
       { label: "Announcements", href: "/admin/operations/announcements" },
       { label: "Data requests", href: "/admin/operations/data-requests" },
       { label: "Feedback", href: "/admin/operations/feedback" },

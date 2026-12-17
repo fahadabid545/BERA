@@ -292,6 +292,34 @@ class TrialCode(models.Model):
         ]
 
 
+class TrialRequest(CompanyOwnedModel):
+    """A company asking for its one free trial from the pricing page (see `trial_requests.py`).
+    Nothing starts by itself: a super admin approves it (which starts the trial) or declines it."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending"
+        APPROVED = "approved"
+        DECLINED = "declined"
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company"],
+                condition=Q(status="pending"),
+                name="one_pending_trial_request_per_company",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "approved", "declined"]),
+                name="trial_request_status_is_known",
+            ),
+        ]
+
+
 class DiscountCode(models.Model):
     """A discount code a super admin made. The discount itself (percent or amount, duration, expiry,
     use limit, use count) lives at the payment provider as a coupon and a promotion code and is

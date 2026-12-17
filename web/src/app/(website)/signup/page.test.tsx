@@ -52,8 +52,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("sign up page", () => {
-  it("shows every labelled field and the Create account button", () => {
-    render(<SignUpPage />);
+  it("shows every labelled field and the Create account button", async () => {
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     for (const label of [
       "Company name",
       "Industry",
@@ -69,8 +69,8 @@ describe("sign up page", () => {
     expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
   });
 
-  it("has the acceptance checkbox with Terms and Privacy Policy linking to their pages", () => {
-    render(<SignUpPage />);
+  it("has the acceptance checkbox with Terms and Privacy Policy linking to their pages", async () => {
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     expect(
       screen.getByRole("checkbox", { name: /I accept the Terms and Privacy Policy/ }),
     ).toBeTruthy();
@@ -80,8 +80,8 @@ describe("sign up page", () => {
     );
   });
 
-  it("links back to Log in", () => {
-    render(<SignUpPage />);
+  it("links back to Log in", async () => {
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     expect(
       screen.getByRole("link", { name: "Already have an account? Log in" }).getAttribute("href"),
     ).toBe("/login");
@@ -89,8 +89,8 @@ describe("sign up page", () => {
 });
 
 describe("the account type", () => {
-  it("starts as a business, with the company details", () => {
-    render(<SignUpPage />);
+  it("starts as a business, with the company details", async () => {
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("button", { name: "Business" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
@@ -100,7 +100,7 @@ describe("the account type", () => {
   });
 
   it("hides the company details for a personal account", async () => {
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await userEvent.click(screen.getByRole("button", { name: "Personal" }));
     for (const label of ["Company name", "Industry", "Company size", "Website"]) {
       expect(screen.queryByLabelText(label)).toBeNull();
@@ -110,7 +110,7 @@ describe("the account type", () => {
 
   it("sends the chosen type and a personal account without company details", async () => {
     const server = stubServer({});
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await userEvent.click(screen.getByRole("button", { name: "Personal" }));
     await userEvent.type(screen.getByLabelText("Your name"), "Fake Owner");
     await userEvent.type(screen.getByLabelText("Email"), "owner@example.test");
@@ -129,26 +129,26 @@ describe("the country", () => {
 
   it("shows the detected country, so it can be changed before submitting", async () => {
     stubServer({ country: { body: { country: "PK" } } });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await waitFor(() => expect(countrySelect().value).toBe("PK"));
     expect(within(countrySelect()).getByRole("option", { name: "Pakistan" })).toBeTruthy();
   });
 
   it("starts at Other when the country cannot be detected", async () => {
     stubServer({ country: { body: { country: "ZZ" } } });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await waitFor(() => expect(countrySelect().selectedOptions[0].textContent).toBe("Other"));
   });
 
   it("stays at Other when the lookup fails", async () => {
     stubServer({ country: { body: "network-down" } });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await waitFor(() => expect(countrySelect().value).toBe("ZZ"));
   });
 
   it("ignores an answer that is not a country code", async () => {
     stubServer({ country: { body: { country: "<script>" } } });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await waitFor(() => expect(countrySelect().value).toBe("ZZ"));
   });
 
@@ -158,14 +158,14 @@ describe("the country", () => {
       "fetch",
       vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
     );
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await userEvent.selectOptions(countrySelect(), "DE");
     answer(new Response(JSON.stringify({ country: "PK" })));
     await waitFor(() => expect(countrySelect().value).toBe("DE"));
   });
 
-  it("lists Other last", () => {
-    render(<SignUpPage />);
+  it("lists Other last", async () => {
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     const options = within(countrySelect()).getAllByRole("option");
     expect(options.at(-1)?.textContent).toBe("Other");
     expect(options.length).toBeGreaterThan(240);
@@ -175,7 +175,7 @@ describe("the country", () => {
 describe("submitting", () => {
   it("sends the fields and the chosen country to the server", async () => {
     const server = stubServer({ country: { body: { country: "PK" } } });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await fillIn();
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -202,7 +202,7 @@ describe("submitting", () => {
 
   it("sends accept_terms as false when the box is not ticked", async () => {
     const server = stubServer({});
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(signUpCalls(server)).toHaveLength(1));
     expect(JSON.parse(String(signUpCalls(server)[0][1]?.body)).accept_terms).toBe(false);
@@ -210,7 +210,7 @@ describe("submitting", () => {
 
   it("shows the neutral message in a popup after a successful sign up", async () => {
     stubServer({ signUp: { body: { status: "ok", message: NEUTRAL } } });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await fillIn();
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     const popup = await screen.findByRole("dialog");
@@ -233,7 +233,7 @@ describe("submitting", () => {
         },
       },
     });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await fillIn({ Password: "password" });
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     const password = screen.getByLabelText("Password");
@@ -257,7 +257,7 @@ describe("submitting", () => {
         },
       },
     });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(
       await screen.findByText("Accept the Terms and Privacy Policy to continue."),
@@ -276,7 +276,7 @@ describe("submitting", () => {
         },
       },
     });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Too many attempts. Try again in 12 minutes.",
@@ -285,7 +285,7 @@ describe("submitting", () => {
 
   it("says so in words when the server cannot be reached", async () => {
     stubServer({ signUp: { body: "network-down" } });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/could not reach the server/);
   });
@@ -297,7 +297,7 @@ describe("submitting", () => {
         body: { error: { code: "validation_error", message: "x", fields: { password: "no" } } },
       },
     });
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await fillIn();
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await screen.findByText("no");
@@ -309,7 +309,7 @@ describe("submitting", () => {
       "fetch",
       vi.fn(() => new Promise<Response>(() => {})),
     );
-    render(<SignUpPage />);
+    render(await SignUpPage({ searchParams: Promise.resolve({}) }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() =>
       expect(

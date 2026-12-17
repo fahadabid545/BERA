@@ -4,13 +4,13 @@ from rest_framework.views import APIView
 
 from adminusers.models import AdminUser
 from adminusers.role_matrix import require_action
-from companies.models import CompanyUser
+from companies.models import Company, CompanyUser
 from core.throttles import CodeAttemptThrottle, limited
 from core.validation import SafeTextField, StrictSerializer
 from signin.authentication import AdminAuthentication
 from signin.company_views import CompanyObjectView
 
-from . import trials
+from . import trial_requests, trials
 from .models import Subscription, TrialCode
 
 WHOLE = {"min_value": 1, "max_value": 2_000_000_000}
@@ -94,3 +94,61 @@ class RedeemTrialCode(CompanyObjectView):
             request.user.company_id, owner, serializer.validated_data["code"]
         )
         return Response(trials.describe_trial(subscription))
+
+
+class TrialRequestDecisionSerializer(StrictSerializer):
+    plan_id = serializers.IntegerField(**WHOLE)
+    days = serializers.IntegerField(**WHOLE)
+    cv_limit = serializers.IntegerField(**WHOLE)
+
+
+class RequestTrial(CompanyObjectView):
+    """The signed-in owner asks for the company's free trial; a super admin decides."""
+
+    queryset = Subscription.objects.all()
+    required_action = "billing.pay"
+
+    def get(self, request):
+        self.get_queryset()  # checks the role and the company
+        row = trial_requests.own_request(request.user.company_id)
+        return Response({"status": row.status if row else None})
+
+    def post(self, request):
+        self.get_queryset()
+        company = Company.objects.get(pk=request.user.company_id)
+        owner = CompanyUser.objects.get(pk=request.user.user_id)
+        row = trial_requests.request_trial(company, owner)
+        return Response({"status": row.status}, status=201)
+
+
+class TrialRequestList(TrialCodeList):
+    """Super admins only: the requests from the pricing page."""
+
+    def get(self, request):
+        require_action(request.user, "trial_request.view")
+        return Response(
+            {"requests": trial_requests.list_requests(request.query_params.get("status"))}
+        )
+
+
+class ApproveTrialRequest(TrialCodeList):
+    def post(self, request, id):
+        require_action(request.user, "trial_request.decide")
+        serializer = TrialRequestDecisionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        row = trial_requests.approve(
+            self.admin(),
+            id,
+            plan=trials.plan_for(values["plan_id"]),
+            days=values["days"],
+            cv_limit=values["cv_limit"],
+        )
+        return Response({"id": str(row.pk), "status": row.status})
+
+
+class DeclineTrialRequest(TrialCodeList):
+    def post(self, request, id):
+        require_action(request.user, "trial_request.decide")
+        row = trial_requests.decline(self.admin(), id)
+        return Response({"id": str(row.pk), "status": row.status})

@@ -8,6 +8,7 @@ import { CodeEntry, DiscountPreview } from "@/components/company/CodeEntry";
 import { useCompanyRole } from "@/components/company/role";
 import { Button, Card, Dialog, Tag, tintAt } from "@/components/ui";
 import { getJson, postJson } from "@/lib/api";
+import { TrialCard } from "@/components/website/TrialCard";
 import { money, type Money } from "@/lib/money";
 import { navigateTo } from "@/lib/navigation";
 
@@ -235,6 +236,7 @@ export function PlanCheckout() {
         />
       )}
       <div className="page-stack">
+        {isOwner && !subscribed && <TrialCard visitor="owner" tint={tintAt(plans.length)} />}
         {plans.map((plan, position) => (
           <Card
             key={plan.id}
