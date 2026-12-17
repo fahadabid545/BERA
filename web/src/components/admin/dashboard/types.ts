@@ -27,7 +27,13 @@ export type AdminData = {
   days: number;
   choices: number[];
   cards: { companies: Card; cvs_scored: Card; ai_cost?: Card };
-  totals: { companies: number; suspended: number; paying: number };
+  totals: {
+    companies: number;
+    business: number;
+    personal: number;
+    suspended: number;
+    paying: number;
+  };
   usage: { trend: TrendData; top_companies: CompanyRow[] };
   pending: {
     past_due: number;

@@ -68,7 +68,7 @@ const superData = (over: Partial<AdminData> = {}): AdminData => ({
   days: 30,
   choices: [1, 7, 30],
   cards: { companies: card(3, 200), cvs_scored: card(40, 10), ai_cost: card(12.5, -5) },
-  totals: { companies: 128, suspended: 2, paying: 104 },
+  totals: { companies: 128, business: 100, personal: 28, suspended: 2, paying: 104 },
   usage: {
     trend,
     top_companies: [company("a", { cvs_scored: 30, tokens: 1500, cost: 4.25 })],
@@ -150,6 +150,14 @@ describe("AdminDashboard tabs", () => {
     ]);
     expect(container.textContent).not.toMatch(/\$|AI cost|Revenue received/);
     expect(screen.getByText("128")).toBeTruthy();
+  });
+
+  it("shows how many accounts are business and how many are personal", async () => {
+    serve(supportData());
+    show("overview");
+    const hero = await screen.findByRole("region", { name: "Platform" });
+    expect(within(hero).getByText("Business").nextSibling?.textContent).toBe("100");
+    expect(within(hero).getByText("Personal").nextSibling?.textContent).toBe("28");
   });
 
   it("falls back to the first tab when this role does not have the one in the address", async () => {

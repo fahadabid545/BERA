@@ -7,7 +7,7 @@ import { AdminHero } from "@/components/admin/dashboard/AdminHero";
 export function AdminSample() {
   return (
     <AdminHero
-      totals={{ companies: 128, suspended: 2, paying: 104 }}
+      totals={{ companies: 128, business: 100, personal: 28, suspended: 2, paying: 104 }}
       revenue={{
         received: 12900,
         ai_cost: 3870,

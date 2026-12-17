@@ -175,7 +175,20 @@ class TestCards:
         Tenant(make_plan())
         suspended = make_company()
         Company.objects.filter(pk=suspended.pk).update(status="suspended")
-        assert board(boss)["totals"] == {"companies": 2, "suspended": 1, "paying": 1}
+        assert board(boss)["totals"] == {
+            "companies": 2,
+            "business": 2,
+            "personal": 0,
+            "suspended": 1,
+            "paying": 1,
+        }
+
+    def test_the_totals_count_business_and_personal_accounts_apart(self, boss):
+        make_company()
+        personal = make_company()
+        Company.objects.filter(pk=personal.pk).update(account_type="personal")
+        totals = board(boss)["totals"]
+        assert (totals["companies"], totals["business"], totals["personal"]) == (2, 1, 1)
 
 
 def pay(tenant, plan, amount, *, ago=0, kind="payment", currency="usd"):

@@ -29,6 +29,24 @@ export function AdminHero({
         <li>
           <ChartMark
             className="admin-hero__stat"
+            tip={<TipLines title="Business" lines={["Accounts signed up as a business"]} />}
+          >
+            <span>Business</span>
+            <strong>{whole(totals.business)}</strong>
+          </ChartMark>
+        </li>
+        <li>
+          <ChartMark
+            className="admin-hero__stat"
+            tip={<TipLines title="Personal" lines={["Accounts signed up as a person"]} />}
+          >
+            <span>Personal</span>
+            <strong>{whole(totals.personal)}</strong>
+          </ChartMark>
+        </li>
+        <li>
+          <ChartMark
+            className="admin-hero__stat"
             tip={
               <TipLines
                 title="Paying"

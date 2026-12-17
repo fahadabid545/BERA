@@ -29,6 +29,7 @@ from adminusers.role_matrix import roles_allowed
 from ai import control
 from ai.models import AiCall
 from companies.models import Company
+from companies.profile_options import BUSINESS, PERSONAL
 from core.errors import form_error
 from core.scoping import require_role
 from cvs import job_monitor
@@ -123,6 +124,8 @@ def _cards(role, start, before, end):
 def _totals(subscriptions):
     return {
         "companies": Company.objects.count(),
+        "business": Company.objects.filter(account_type=BUSINESS).count(),
+        "personal": Company.objects.filter(account_type=PERSONAL).count(),
         "suspended": Company.objects.filter(status=Company.Status.SUSPENDED).count(),
         "paying": len(_paying(subscriptions)),
     }
