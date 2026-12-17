@@ -53,7 +53,7 @@ export function TrialCard({ visitor, tint }: { visitor: Visitor; tint: Tint }) {
   const signUpAddress = `${ACCOUNT_LINKS.signUp.href}?next=${encodeURIComponent(AFTER_SIGN_UP)}`;
   return (
     <>
-      <Card className="plan-card" data-tint={tint} aria-label="Free trial">
+      <Card className="plan-card plan-card--trial" data-tint={tint} aria-label="Free trial">
         <h2>Free trial</h2>
         {state === "pending" ? (
           <Tag variant="neutral">Request pending</Tag>

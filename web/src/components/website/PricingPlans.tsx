@@ -105,8 +105,8 @@ export function PricingPlans() {
             <ButtonLink href={destination}>Choose plan</ButtonLink>
           </Card>
         ))}
-        <TrialCard visitor={visitor} tint={TINTS[plans.length % TINTS.length]} />
       </Reveal>
+      <TrialCard visitor={visitor} tint={TINTS[plans.length % TINTS.length]} />
     </>
   );
 }
